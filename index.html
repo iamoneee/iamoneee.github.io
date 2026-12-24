@@ -385,16 +385,16 @@ footer{border-top:1px solid var(--line)}
 <section class="film" id="top" aria-label="VX-1, konsep monitor kendaraan universal">
  <div class="pin">
   <canvas id="cv" role="img" aria-label="Render 3D laptop gaming dan perangkat VX-1 di atas meja kerja"></canvas>
-  <div class="say on" data-r="0,.04"><h1>Saya merancang sistem, dari kode sampai alatnya.</h1><p>Ahmad Ardiawan, People Digitalization Specialist dan developer ERP/HRIS. Ini VX-1, pengembangan dari GPS speedometer yang pernah saya buat untuk Ninja Mono.</p><div class="row"><a class="btn btn-amber" href="#proyek">Lihat proyek</a><a class="btn btn-line" href="#kontak">Kontak</a></div></div>
-  <div class="say" data-r=".08,.195"><h2>Dimulai dari papan kosong</h2><p>Semua komponen menunggu di nampan. Chip pengendali dipasang lebih dulu, karena di situlah semua jalur bertemu.</p></div>
-  <div class="say" data-r=".21,.318"><h2>Enam kanal, disolder satu per satu</h2><p>Tiap kanal punya MOSFET dan resistor shunt sendiri, sehingga arus setiap beban bisa diukur terpisah.</p></div>
-  <div class="say" data-r=".345,.455"><h2>Papan, GPS, lalu layar</h2><p>Papan dikunci dengan empat baut M3. Modul GPS turun ke ruangnya di punggung casing, dan panel layar menutup paling akhir.</p></div>
-  <div class="say" data-r=".485,.575"><h2>Firmware masuk, layar menyala</h2><p>Kode dikirim dari laptop, lalu VX-1 menyala untuk pertama kali.</p></div>
-  <div class="say" data-r=".625,.68"><h2>Kecepatan dari satelit</h2><p>Kecepatan dihitung dari GPS, jadi tidak bergantung pada kabel spido, ukuran roda, atau merek kendaraan. Alat yang sama bisa pindah dari motor ke mobil atau truk.</p></div>
-  <div class="say" data-r=".69,.75"><h2>Seluruh kelistrikan dalam satu layar</h2><p>Dial kanan membaca tegangan aki dan arus pengisian. Baris bawah memantau arus tiap jalur, sehingga beban yang tidak wajar terlihat sebelum sekring putus.</p><dl><div><dt>Sumber</dt><dd>aki, pengisian, starter</dd></div><div><dt>Mesin</dt><dd>pengapian, injeksi, kipas</dd></div><div><dt>Lampu</dt><dd>utama dan sein</dd></div></dl></div>
-  <div class="say atas" data-r=".80,.86"><h2>GPS di dalam casing, antena ke langit</h2><p>Modul GPS duduk di ruang khusus di punggung alat. Penutupnya tembus pandang dan bisa dibuka, sementara antena keramiknya tetap menghadap ke atas.</p></div>
-  <div class="say" data-r=".90,.95"><h2>Lima lapis, satu alat</h2><p>Penutup, GPS, casing, papan, dan panel layar. Susunan papannya berangkat dari PCB ATmega328 yang saya gambar di EasyEDA.</p><dl><div><dt>Masukan</dt><dd>9–36 V (12 V dan 24 V)</dd></div><div><dt>Keluaran</dt><dd>6 kanal daya</dd></div><div><dt>Casing</dt><dd>aluminium, sirip pendingin</dd></div></dl></div>
-  <div class="say" data-r=".975,1.01"><h2>Satu alat untuk motor, mobil, dan truk</h2><p class="note">VX-1 masih berupa konsep desain. Gambar dirender di Blender dan angka di layarnya simulasi.</p><div class="row"><a class="btn btn-amber" href="#proyek">Lanjut ke proyek</a><a class="btn btn-line" href="interaktif.html">Rakit versi awalnya</a></div></div>
+  <div class="say on" data-r="0,.04"><h1>Saya merancang sistem, dari kode sampai alatnya.</h1><p>Ahmad Ardiawan, People Digitalization Specialist dan developer ERP/HRIS. Ini VX-1, pengembangan dari GPS speedometer yang pernah saya buat, kini dirancang untuk kendaraan universal.</p><div class="row"><a class="btn btn-amber" href="#proyek">Lihat proyek</a><a class="btn btn-line" href="#kontak">Kontak</a></div></div>
+  <div class="say" data-r=".08,.195"><h2>Dimulai dari PCB kosong</h2><p>Komponen disiapkan di nampan. Mikrokontroler dipasang lebih dulu, karena semua jalur sinyal bermuara ke sana.</p></div>
+  <div class="say" data-r=".21,.318"><h2>6 channel, disolder satu per satu</h2><p>Setiap channel memiliki MOSFET dan resistor shunt sendiri, sehingga arus tiap beban terukur secara terpisah.</p></div>
+  <div class="say" data-r=".345,.455"><h2>PCB, GPS, lalu layar</h2><p>PCB dikunci dengan empat baut M3. Modul GPS masuk ke ruang khusus di punggung casing, lalu panel layar menutup paling akhir.</p></div>
+  <div class="say" data-r=".485,.575"><h2>Firmware di-flash, layar menyala</h2><p>Firmware di-flash dari laptop, lalu VX-1 menyala untuk pertama kali.</p></div>
+  <div class="say" data-r=".625,.68"><h2>Kecepatan dari satelit</h2><p>Kecepatan dihitung dari data GPS, sehingga tidak bergantung pada kabel spidometer, ukuran roda, atau merek kendaraan. Satu unit bisa dipakai di motor, mobil, maupun truk.</p></div>
+  <div class="say" data-r=".69,.75"><h2>Seluruh kelistrikan dalam satu layar</h2><p>Dial kanan menampilkan tegangan aki dan arus pengisian. Baris bawah memantau arus tiap channel, sehingga beban berlebih terdeteksi sebelum sekring putus.</p><dl><div><dt>Sumber</dt><dd>aki, pengisian, starter</dd></div><div><dt>Mesin</dt><dd>pengapian, injeksi, kipas</dd></div><div><dt>Lampu</dt><dd>utama dan sein</dd></div></dl></div>
+  <div class="say atas" data-r=".80,.86"><h2>GPS di dalam casing, antena ke langit</h2><p>Modul GPS menempati ruang khusus di punggung casing. Penutupnya transparan dan dapat dibuka, sementara antena keramik tetap menghadap ke atas agar sinyal satelit diterima optimal.</p></div>
+  <div class="say" data-r=".90,.95"><h2>Lima lapis, satu perangkat</h2><p>Penutup, modul GPS, casing, PCB, dan panel layar. Rancangan PCB-nya dikembangkan dari PCB ATmega328 yang saya desain di EasyEDA.</p><dl><div><dt>Tegangan masuk</dt><dd>9–36 V (sistem 12 V dan 24 V)</dd></div><div><dt>Keluaran</dt><dd>6 channel daya</dd></div><div><dt>Casing</dt><dd>aluminium, sirip pendingin</dd></div></dl></div>
+  <div class="say" data-r=".975,1.01"><h2>Satu perangkat untuk motor, mobil, dan truk</h2><p class="note">VX-1 masih berupa konsep desain. Visual dirender di Blender, dan seluruh angka di layar adalah simulasi.</p><div class="row"><a class="btn btn-amber" href="#proyek">Lanjut ke proyek</a><a class="btn btn-line" href="interaktif.html">Rakit versi awalnya</a></div></div>
   <div class="load" id="ld" aria-live="polite">Memuat</div><div class="rail"><i id="rl"></i></div>
  </div>
 </section>
@@ -461,12 +461,12 @@ footer{border-top:1px solid var(--line)}
         <div class="body">
           <div class="meta"><span>Hardware</span><span>Desain v4</span></div>
           <h3>PCB Holder Module &amp; GPS Speedometer</h3>
-          <p>Modul kontrol ATmega328 dengan kristal, tombol, LED indikator, dan 6 kanal output daya di PCB dua layer hingga revisi keempat, plus speedometer digital yang membaca kecepatan dari GPS.</p>
+          <p>Modul kontrol ATmega328 dengan kristal, tombol, LED indikator, dan 6 channel output daya di PCB dua layer hingga revisi keempat, plus speedometer digital yang membaca kecepatan dari GPS.</p>
           <div class="metrics">
             <div><b>2</b><span>layer PCB</span></div>
             <div><b>v4</b><span>revisi</span></div>
             <div><b>28</b><span>pin DIP</span></div>
-            <div><b>6</b><span>kanal output</span></div>
+            <div><b>6</b><span>channel output</span></div>
           </div>
           <div class="cta"><a class="btn btn-line sm" href="interaktif.html">Rakit di 3D interaktif</a></div>
         </div>
