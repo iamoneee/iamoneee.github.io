@@ -1,0 +1,2231 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ahmad Ardiawan — Meja Kerja: Merakit GPS Speedometer</title>
+<meta name="description" content="Portfolio Ahmad Ardiawan (People Digitalization Specialist · ERP/HRIS Developer). Scroll untuk merakit speedometer GPS langkah demi langkah dalam 3D.">
+<meta name="theme-color" content="#f3efe6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%2318181b%27/%3E%3Ctext x=%2732%27 y=%2742%27 font-family=%27Arial Black,Impact,sans-serif%27 font-size=%2726%27 text-anchor=%27middle%27 fill=%27%23ffb000%27%3EAA%3C/text%3E%3C/svg%3E">
+<script>document.documentElement.classList.add('js');</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+/* =========================================================
+   0. TOKENS
+   ========================================================= */
+:root{
+  --paper:#f3efe6; --paper-2:#ebe5d8; --paper-3:#fbf9f4;
+  --ink:#18181b; --ink-2:#3f3f46; --muted:#77736a; --line:#d8d1c2;
+  --amber:#ffb000; --amber-d:#c98200; --mat:#2b5a4b; --mat-d:#1d4034;
+  --card:rgba(251,249,244,.965);
+  --disp:"Big Shoulders Display",Impact,"Arial Narrow",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--paper);-webkit-text-size-adjust:100%}
+body{font-family:var(--sans);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;overflow-x:hidden;line-height:1.55}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+a{color:inherit}
+img{display:block;max-width:100%}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--amber-d);outline-offset:3px;border-radius:6px}
+
+/* =========================================================
+   1. LOADER + STAGE (kanvas 3D tetap di belakang)
+   ========================================================= */
+.loader{position:fixed;inset:0;z-index:60;background:var(--paper);display:grid;place-items:center;transition:opacity .7s var(--ease),visibility .7s}
+.loader.done{opacity:0;visibility:hidden}
+.ld{display:grid;justify-items:center;gap:14px;font:500 11.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
+.ld svg{width:150px;height:48px;overflow:visible}
+.ld path{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:160;stroke-dashoffset:160;animation:trace 1.6s var(--ease) infinite}
+.ld circle{fill:var(--amber)}
+@keyframes trace{60%,100%{stroke-dashoffset:0}}
+
+.stage{position:fixed;inset:0;z-index:0;background:#efeadf}
+.stage canvas{width:100%;height:100%;display:block;touch-action:pan-y}
+.final .stage canvas{cursor:grab}
+.final .stage canvas:active{cursor:grabbing}
+.no-gl .stage{background:#efeadf url("assets/projects/pcb.webp") 70% 50%/cover no-repeat}
+.no-gl .stage::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--paper) 30%,rgba(243,239,230,.55))}
+
+.tip{position:fixed;left:0;top:0;z-index:30;pointer-events:none;background:var(--ink);color:var(--paper);font:500 11px/1.35 var(--mono);letter-spacing:.06em;padding:7px 10px;border-radius:7px;opacity:0;transition:opacity .15s;white-space:nowrap}
+.tip b{color:var(--amber);font-weight:600}
+.tip.show{opacity:1}
+.hint{position:fixed;left:50%;bottom:66px;z-index:15;transform:translate(-50%,10px);font:500 10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);background:rgba(243,239,230,.94);border:1px solid var(--line);padding:8px 13px;border-radius:999px;opacity:0;visibility:hidden;transition:.4s var(--ease);pointer-events:none}
+.final .hint{opacity:1;visibility:visible;transform:translate(-50%,0)}
+
+/* =========================================================
+   2. HEADER
+   ========================================================= */
+.top{position:fixed;top:0;left:0;right:0;z-index:25;display:flex;align-items:center;justify-content:space-between;padding:16px 4vw;pointer-events:none}
+.top>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;background:rgba(243,239,230,.94);border:1px solid var(--line);border-radius:999px;padding:5px 16px 5px 5px}
+.brand .mk{width:34px;height:34px;border-radius:999px;background:var(--ink);color:var(--amber);display:grid;place-items:center;font:900 18px/1 var(--disp);letter-spacing:.04em}
+.brand b{font:600 14px/1.15 var(--sans);display:block}
+.brand small{font:500 10px/1.2 var(--mono);color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
+.nav{display:flex;gap:2px;align-items:center;background:rgba(243,239,230,.94);border:1px solid var(--line);border-radius:999px;padding:5px}
+.nav a{font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;padding:10px 14px;border-radius:999px;color:var(--ink-2);transition:background .2s}
+.nav a:hover{background:var(--paper-2)}
+.nav a.cv{background:var(--ink);color:var(--paper)}
+.nav a.cv:hover{background:#000}
+
+/* =========================================================
+   3. BAB (chapter) — teks yang menggulir di atas kanvas
+   ========================================================= */
+.build{position:relative;z-index:2;pointer-events:none}
+.chapter{min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:110px 4vw 110px}
+.chapter.tall{min-height:125vh}
+.card{pointer-events:auto;width:100%;max-width:450px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 28px 24px;box-shadow:0 1px 0 #fff inset,0 30px 60px -34px rgba(40,30,10,.45)}
+.ch-num{display:flex;align-items:center;gap:10px;font:500 11.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.ch-num b{font:600 12px/1 var(--mono);background:var(--ink);color:var(--amber);padding:6px 8px;border-radius:6px;letter-spacing:.06em}
+.card h2{font:800 clamp(36px,3.5vw,52px)/.92 var(--disp);text-transform:uppercase;letter-spacing:.005em;margin:16px 0 12px}
+.card p{font-size:15px;color:var(--ink-2)}
+.card p+p{margin-top:10px}
+.work{margin-top:14px!important;border-left:3px solid var(--amber);padding:2px 0 2px 13px;font-size:14px!important}
+.work i{display:block;font:600 10px/1.4 var(--mono);font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:var(--amber-d);margin-bottom:2px}
+.spec{display:inline-block;margin-top:16px;font:500 10.5px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;background:var(--ink);color:var(--paper);padding:8px 11px;border-radius:7px}
+
+/* reveal per bab (dikendalikan JS: .chapter.on) — kartu ikut memudar agar tidak ada kotak kosong */
+.js .chapter .card{opacity:0;transform:translateY(26px);transition:opacity .45s var(--ease),transform .7s var(--ease)}
+.js .chapter.on .card{opacity:1;transform:none}
+.js .rv{opacity:0;transform:translateY(16px);transition:opacity .55s var(--ease),transform .7s var(--ease)}
+.js .chapter.on .rv{opacity:1;transform:none}
+.chapter.on .rv:nth-child(2){transition-delay:.05s}
+.chapter.on .rv:nth-child(3){transition-delay:.1s}
+.chapter.on .rv:nth-child(4){transition-delay:.15s}
+.chapter.on .rv:nth-child(5){transition-delay:.2s}
+.chapter.on .rv:nth-child(6){transition-delay:.25s}
+.chapter.on .rv:nth-child(7){transition-delay:.3s}
+
+/* COVER */
+.cover{position:relative;overflow:hidden}   /* backdrop radial hero tidak boleh melebarkan halaman (zoom-out di HP) */
+.cover::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(239,234,223,.93) 0%,rgba(239,234,223,.72) 30%,rgba(239,234,223,0) 52%);pointer-events:none}
+.cover-in{position:relative;pointer-events:auto;max-width:700px}
+.cover-in::before{content:"";position:absolute;inset:-90px -260px -110px -140px;background:radial-gradient(closest-side at 50% 50%,rgba(239,234,223,.97),rgba(239,234,223,.9) 58%,rgba(239,234,223,0));z-index:-1;pointer-events:none}
+.eyebrow{display:inline-flex;gap:10px;align-items:center;font:500 11.5px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2)}
+.eyebrow .dot{width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 4px rgba(255,176,0,.22)}
+.title{font:900 clamp(60px,min(8.4vw,13vh),132px)/.84 var(--disp);text-transform:uppercase;letter-spacing:-.005em;margin:20px 0 18px}
+.title span{display:block}
+.title .hl{color:transparent;-webkit-text-stroke:2px var(--ink)}
+.title .hl .dot{display:inline;color:var(--amber);-webkit-text-stroke:0}
+.lede{font-size:17px;color:var(--ink-2);max-width:500px}
+.roles{display:flex;flex-wrap:wrap;gap:7px;margin:18px 0 24px}
+.roles span{font:500 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--line);background:rgba(251,249,244,.7);padding:8px 10px;border-radius:999px}
+.ctas{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:10px;font:600 13.5px/1 var(--sans);text-decoration:none;padding:14px 20px;border-radius:999px;border:1px solid var(--ink);cursor:pointer;transition:transform .25s var(--ease),background .25s,color .25s}
+.btn svg{width:16px;height:16px}
+.btn-dark{background:var(--ink);color:var(--paper)}
+.btn-dark:hover{transform:translateY(-2px);background:#000}
+.btn-line{background:transparent}
+.btn-line:hover{background:var(--ink);color:var(--paper)}
+.btn-amber{background:var(--amber);border-color:var(--amber);color:var(--ink)}
+.btn-amber:hover{transform:translateY(-2px)}
+.btn.sm{padding:11px 15px;font-size:12.5px}
+.note{margin-top:22px;font:400 11px/1.5 var(--mono);color:var(--muted);max-width:470px}
+.scroll-cue{display:inline-flex;align-items:center;gap:10px;margin-top:26px;font:500 10.5px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.scroll-cue i{width:1px;height:34px;background:linear-gradient(var(--ink),transparent);animation:cue 1.8s var(--ease) infinite;transform-origin:top}
+@keyframes cue{0%{transform:scaleY(0)}60%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+
+/* BOM */
+.bom{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:16px}
+.bom button{width:100%;display:flex;align-items:center;gap:8px;text-align:left;background:var(--paper-3);border:1px solid var(--line);border-radius:9px;padding:9px 10px;font:500 12.5px/1.2 var(--sans);cursor:pointer;transition:border-color .2s,background .2s,transform .2s}
+.bom button:hover{border-color:var(--ink);background:#fff;transform:translateY(-1px)}
+.bom .q{font:600 10.5px/1 var(--mono);color:var(--amber-d);min-width:22px}
+.bom em{margin-left:auto;font:500 10px/1 var(--mono);font-style:normal;color:var(--muted)}
+
+/* legenda kabel */
+.wires{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px}
+.wires button{display:flex;align-items:center;gap:8px;background:var(--paper-3);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:500 11.5px/1.2 var(--mono);cursor:pointer;text-align:left}
+.wires button:hover,.wires button[aria-pressed="true"]{border-color:var(--ink);background:#fff}
+.wires i{width:22px;height:6px;border-radius:3px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+
+/* checklist uji */
+.check{list-style:none;margin-top:14px;display:grid;gap:7px}
+.check li{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--ink-2)}
+.check li::before{content:"";width:18px;height:18px;border-radius:5px;border:1.5px solid var(--line);flex:none;background:#fff center/12px no-repeat;transition:.3s var(--ease)}
+.chapter.on .check li::before{border-color:#2f9e55;background-color:#2f9e55;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E")}
+.chapter.on .check li:nth-child(1)::before{transition-delay:.5s}
+.chapter.on .check li:nth-child(2)::before{transition-delay:.9s}
+.chapter.on .check li:nth-child(3)::before{transition-delay:1.3s}
+.chapter.on .check li:nth-child(4)::before{transition-delay:1.7s}
+
+/* bab terakhir: kartu kenalan */
+.hello{display:flex;gap:14px;align-items:center;margin:4px 0 12px}
+.avatar{width:64px;height:64px;border-radius:50%;overflow:hidden;flex:none;background:radial-gradient(circle at 50% 35%,#ffd77a,#f0a500 55%,#b87400);box-shadow:0 0 0 3px var(--paper-3),0 0 0 4px var(--line)}
+.avatar img{width:100%;height:100%;object-fit:cover;object-position:50% 8%}
+.hello b{display:block;font:800 26px/1 var(--disp);text-transform:uppercase}
+.hello small{font:500 10.5px/1.4 var(--mono);color:var(--muted);letter-spacing:.06em}
+.final-ctas{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.toggles{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.chip-btn{display:inline-flex;align-items:center;gap:7px;font:500 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;background:var(--paper-3);border:1px solid var(--line);border-radius:999px;padding:9px 12px;cursor:pointer}
+.chip-btn:hover,.chip-btn[aria-pressed="true"]{border-color:var(--ink);background:#fff}
+.chip-btn svg{width:14px;height:14px}
+
+/* =========================================================
+   4. BOTTOM BAR (HUD langkah)
+   ========================================================= */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:11px 4vw;background:rgba(24,24,27,.95);color:#e9e5da;font:500 10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;transition:transform .55s var(--ease)}
+.bar.hide{transform:translateY(115%)}
+.bar-title{display:flex;align-items:center;gap:10px;white-space:nowrap;overflow:hidden}
+.bar-title .dot{width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px var(--amber)}
+.bar-title .sl{color:#6f6a60}
+.steps{display:flex;gap:5px}
+.steps button{width:28px;height:24px;border-radius:6px;border:1px solid rgba(255,255,255,.16);background:transparent;color:#9d978a;font:500 10px/1 var(--mono);cursor:pointer;transition:.25s var(--ease)}
+.steps button:hover{border-color:rgba(255,255,255,.5);color:#fff}
+.steps button.done{background:rgba(255,176,0,.14);color:#ffd27a;border-color:rgba(255,176,0,.32)}
+.steps button.cur{background:var(--amber);color:var(--ink);border-color:var(--amber)}
+.count{justify-self:end;white-space:nowrap}
+.steps{scrollbar-width:none}.steps::-webkit-scrollbar{display:none}
+.count b{color:var(--amber);font-size:15px;font-weight:600}
+.prog{position:absolute;left:0;top:0;height:2px;width:0;background:var(--amber)}
+
+/* =========================================================
+   5. LEMBAR SPESIFIKASI / DETAIL SAMBUNGAN
+   ========================================================= */
+.sheet{position:fixed;right:24px;bottom:72px;z-index:22;width:330px;background:var(--paper-3);border:1px solid var(--ink);border-radius:16px;padding:18px 20px 16px;box-shadow:8px 8px 0 var(--ink);opacity:0;transform:translateY(14px);transition:.35s var(--ease);pointer-events:none}
+.sheet.open{opacity:1;transform:none;pointer-events:auto}
+.sheet .k{font:600 10px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--amber-d)}
+.sheet h3{font:800 28px/.95 var(--disp);text-transform:uppercase;margin:9px 0 8px;padding-right:26px}
+.sheet p{font-size:13.5px;color:var(--ink-2)}
+.sheet dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);font:400 12px/1.35 var(--mono)}
+.sheet dt{color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-size:10.5px;padding-top:1px}
+.sheet dd{color:var(--ink)}
+.sheet .x{position:absolute;top:12px;right:12px;width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:16px;line-height:1}
+.sheet .x:hover{border-color:var(--ink)}
+.sheet .sw{display:inline-block;width:18px;height:6px;border-radius:3px;vertical-align:middle;margin-right:6px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+
+/* =========================================================
+   6. SESUDAH RAKIT: PROYEK + KONTAK (menutupi kanvas)
+   ========================================================= */
+.after{position:relative;z-index:5;background:var(--paper);padding:120px 0 90px}
+#proyek{box-shadow:0 -40px 80px -30px rgba(40,30,10,.35);border-top:1px solid var(--line);border-radius:28px 28px 0 0}
+.wrap{width:min(1180px,92vw);margin:0 auto}
+.sec-head{max-width:720px;margin-bottom:46px}
+.sec-head h2{font:900 clamp(44px,6vw,86px)/.88 var(--disp);text-transform:uppercase;margin:16px 0 14px}
+.sec-head p{font-size:16.5px;color:var(--ink-2)}
+
+/* monitor "tentang saya" dengan foto */
+.about{display:grid;grid-template-columns:1.08fr .92fr;gap:56px;align-items:center;margin-bottom:90px}
+.monitor .screen{position:relative;background:#0f1216;border:13px solid #1c1e22;border-bottom-width:22px;border-radius:18px;aspect-ratio:16/10;overflow:hidden;box-shadow:0 40px 70px -40px rgba(20,15,5,.6)}
+.monitor .screen::after{content:"";position:absolute;inset:0;background:linear-gradient(125deg,rgba(255,255,255,.08),rgba(255,255,255,0) 40%);pointer-events:none}
+.scr-bar{height:30px;background:#191c21;display:flex;align-items:center;gap:7px;padding:0 13px;border-bottom:1px solid #262a31}
+.scr-bar i{width:10px;height:10px;border-radius:50%;background:#3a3f48}
+.scr-bar i:first-child{background:#ff5f57}.scr-bar i:nth-child(2){background:#febc2e}.scr-bar i:nth-child(3){background:#28c840}
+.scr-bar span{margin-left:8px;font:500 11px/1 var(--mono);color:#8b93a1}
+.scr-body{display:grid;grid-template-columns:44% 1fr;height:calc(100% - 30px)}
+.scr-photo{position:relative;background:radial-gradient(120% 90% at 50% 30%,#ffd166 0%,#f2a900 38%,#2b5a4b 100%);overflow:hidden}
+.scr-photo img{position:absolute;bottom:0;left:50%;width:108%;max-width:none;transform:translateX(-50%)}
+.scr-photo .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.06) 0 2px,transparent 2px 4px);mix-blend-mode:multiply}
+.scr-text{padding:clamp(14px,2.2vw,26px);color:#e6e1d6;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.scr-text .cmd{font:500 12px/1 var(--mono);color:var(--amber)}
+.scr-text h3{font:900 clamp(26px,3vw,40px)/.95 var(--disp);text-transform:uppercase;margin:10px 0 6px;color:#fff}
+.scr-text .role{font-size:13px;color:#b9b3a6}
+.kv{list-style:none;margin-top:14px;display:grid;gap:7px;font:400 11.5px/1.4 var(--mono);color:#d8d2c4}
+.kv span{display:inline-block;min-width:64px;color:#7f8898}
+.cursor{display:inline-block;width:8px;height:14px;background:var(--amber);vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.stand{width:17%;height:46px;margin:0 auto;background:linear-gradient(#2c2f34,#1c1e22);clip-path:polygon(32% 0,68% 0,86% 100%,14% 100%)}
+.foot{width:42%;height:11px;margin:0 auto;border-radius:6px 6px 3px 3px;background:#1c1e22;box-shadow:0 18px 24px -12px rgba(0,0,0,.4)}
+.about-text h3{font:800 clamp(34px,3.6vw,50px)/.92 var(--disp);text-transform:uppercase;margin:14px 0 14px}
+.about-text>p{color:var(--ink-2);font-size:16px}
+.skills{display:grid;gap:0;margin-top:22px}
+.skill{display:grid;grid-template-columns:120px 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.skill b{font:600 10.5px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--amber-d)}
+.skill span{font-size:14px;color:var(--ink-2)}
+
+/* kartu proyek */
+.proj{display:grid;grid-template-columns:repeat(12,1fr);gap:18px}
+.pc{grid-column:span 4;background:var(--paper-3);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;transition:transform .4s var(--ease),box-shadow .4s var(--ease),border-color .3s}
+.pc:hover{transform:translateY(-5px);box-shadow:0 30px 60px -36px rgba(40,30,10,.5);border-color:#c9c0ad}
+.pc.big{grid-column:span 7}.pc.mid{grid-column:span 5}.pc.wide{grid-column:span 12}
+.pc .media{position:relative;aspect-ratio:16/10;background:#e6dfd0;overflow:hidden;border-bottom:1px solid var(--line)}
+.pc .media img{width:100%;height:100%;object-fit:cover;object-position:top;transition:transform 1.2s var(--ease)}
+.pc:hover .media img{transform:scale(1.04)}
+.pc .media .url{position:absolute;left:12px;top:12px;font:500 10.5px/1 var(--mono);background:rgba(24,24,27,.85);color:#e9e5da;padding:7px 9px;border-radius:7px}
+.pc .icon-media{aspect-ratio:auto;height:120px;display:flex;align-items:flex-end;padding:18px 20px;background:linear-gradient(135deg,#1d4034,#2b5a4b);border-bottom:0}
+.pc .icon-media svg{width:40px;height:40px;stroke:var(--amber)}
+.pc .body{padding:20px 22px 22px;display:flex;flex-direction:column;flex:1}
+.pc.wide .body{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center}
+.pc.wide .icon-media{height:auto;border-radius:14px;padding:22px}
+.pc .meta{display:flex;justify-content:space-between;gap:10px;font:500 10.5px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.pc .meta .live{color:#2f9e55;display:inline-flex;align-items:center;gap:6px}
+.pc .meta .live::before{content:"";width:7px;height:7px;border-radius:50%;background:#2f9e55;box-shadow:0 0 0 3px rgba(47,158,85,.2)}
+.pc h3{font:800 28px/.95 var(--disp);text-transform:uppercase;margin:12px 0 10px}
+.pc p{font-size:14.5px;color:var(--ink-2)}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 4px;padding-top:16px;border-top:1px dashed var(--line)}
+.metrics b{display:block;font:800 32px/1 var(--disp);color:var(--ink)}
+.metrics span{font:500 10px/1.3 var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.tags span{font:500 10.5px/1 var(--mono);border:1px solid var(--line);border-radius:999px;padding:6px 9px;background:#fff;color:var(--ink-2)}
+.pc .cta{margin-top:auto;padding-top:18px}
+
+/* kontak */
+.contact{padding:30px 0 110px}
+.contact-card{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;background:var(--ink);color:#ece8de;border-radius:26px;padding:clamp(28px,4vw,52px);position:relative;overflow:hidden}
+.contact-card::before{content:"";position:absolute;right:-120px;top:-120px;width:380px;height:380px;border-radius:50%;background:radial-gradient(circle,rgba(255,176,0,.22),transparent 65%)}
+.contact-card h2{font:900 clamp(40px,5vw,72px)/.88 var(--disp);text-transform:uppercase;margin:16px 0 14px}
+.contact-card h2 em{font-style:normal;color:var(--amber)}
+.contact-card p{color:#b9b3a6;font-size:15.5px;max-width:440px}
+.contact-card .eyebrow{color:#cfc9bc}
+.links{display:grid;gap:8px;position:relative}
+.link-row{display:flex;align-items:center;gap:14px;text-decoration:none;padding:14px 16px;border:1px solid rgba(255,255,255,.12);border-radius:13px;transition:.25s var(--ease)}
+.link-row:hover{border-color:var(--amber);background:rgba(255,176,0,.07);transform:translateX(4px)}
+.link-row svg{width:20px;height:20px;flex:none;color:var(--amber)}
+.link-row span{font-size:14.5px;font-weight:500;word-break:break-word}
+.link-row small{display:block;font:500 10px/1.4 var(--mono);color:#8f897c;letter-spacing:.1em;text-transform:uppercase}
+footer{position:relative;z-index:5;background:var(--paper);border-top:1px solid var(--line)}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:22px 0;font:500 11px/1.4 var(--mono);color:var(--muted);letter-spacing:.04em}
+
+/* =========================================================
+   7. RESPONSIVE
+   ========================================================= */
+@media (max-width:1100px){
+  .about{grid-template-columns:1fr;gap:36px}
+  .pc,.pc.big,.pc.mid{grid-column:span 6}
+}
+@media (max-width:820px){
+  .top{padding:12px 14px}
+  .brand small{display:none}
+  .nav a{padding:9px 10px;font-size:10px}
+  .nav a.hide-m{display:none}
+  .chapter{align-items:flex-end;padding:90px 12px 72px}
+  .chapter.tall{min-height:115vh}
+  .card{max-width:none;padding:18px 18px 16px;border-radius:16px}
+  .card h2{font-size:34px;margin:12px 0 8px}
+  .card p{font-size:14px}
+  .work{font-size:13px!important}
+  .cover{align-items:flex-end}
+  .cover::before{background:linear-gradient(0deg,rgba(239,234,223,.98) 0%,rgba(239,234,223,.94) 52%,rgba(239,234,223,.75) 64%,rgba(239,234,223,0) 78%)}
+  .cover-in::before{inset:-60px -12px -40px -12px}
+  .cover .eyebrow{background:rgba(239,234,223,.88);padding:7px 12px 7px 10px;border-radius:999px;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+  .title{font-size:clamp(58px,17vw,92px);margin:14px 0 12px}
+  .lede{font-size:15px}
+  .roles{margin:14px 0 18px}
+  .bom button{padding:8px;font-size:11.5px}
+  .bar{grid-template-columns:1fr auto;padding:9px 12px;gap:10px}
+  .bar-title{display:none}
+  .steps{gap:3px;overflow-x:auto}
+  .steps button{width:22px;height:22px;font-size:9px;flex:none}
+  .sheet{left:10px;right:10px;width:auto;bottom:58px;box-shadow:5px 5px 0 var(--ink)}
+  .hint{bottom:56px}
+  .proj{grid-template-columns:1fr}
+  .pc,.pc.big,.pc.mid,.pc.wide{grid-column:auto}
+  .pc.wide .body{grid-template-columns:1fr}
+  .metrics{grid-template-columns:repeat(2,1fr)}
+  .contact-card{grid-template-columns:1fr}
+  .skill{grid-template-columns:1fr;gap:4px}
+  .scr-text .kv{display:none}
+  .after{padding:90px 0 70px}
+}
+@media (max-height:940px) and (min-width:821px){.scroll-cue{display:none}.note{margin-top:16px}}
+@media (max-width:820px){
+  .card{position:sticky;bottom:50px}
+  .card h2{font-size:30px}
+  .card p{font-size:13.5px;line-height:1.5}
+  .work{font-size:12.5px!important;margin-top:10px!important}
+  .spec{display:none}
+  .wires{gap:4px;margin-top:10px}.wires button{padding:6px 8px;font-size:10.5px}
+  .check{grid-template-columns:1fr 1fr;gap:5px 10px;margin-top:10px}.check li{font-size:12.5px}
+  .hello{margin:0 0 8px}.avatar{width:52px;height:52px}.hello b{font-size:22px}
+  #bab-10 .note,.hint{display:none}
+  .toggles{margin-top:10px}.final-ctas{margin-top:10px}
+  .count .lbl{display:none}
+  .brand{padding:4px 12px 4px 4px}.brand b{font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+
+<div class="loader" id="loader" role="status" aria-live="polite">
+  <div class="ld">
+    <svg viewBox="0 0 150 48" aria-hidden="true"><circle cx="6" cy="36" r="5"/><path d="M6 36H46L60 12H96L106 28H144"/><circle cx="144" cy="28" r="5"/></svg>
+    <span>Menyiapkan meja kerja…</span>
+  </div>
+</div>
+
+<!-- kanvas 3D (three.js) — dekoratif; seluruh isi tetap bisa dibaca sebagai teks -->
+<div class="stage" id="stage" aria-hidden="true"><canvas id="gl"></canvas></div>
+<div class="tip" id="tip" aria-hidden="true"></div>
+<div class="hint" aria-hidden="true">seret untuk memutar · arahkan ke komponen</div>
+
+<header class="top">
+  <a class="brand" href="#top" aria-label="Ke awal halaman">
+    <span class="mk">AA</span>
+    <span><b>Ahmad Ardiawan</b><small>meja kerja · portfolio</small></span>
+  </a>
+  <nav class="nav" aria-label="Navigasi utama">
+    <a href="#bab-01" class="hide-m">Rakit</a>
+    <a href="#proyek">Proyek</a>
+    <a href="#kontak">Kontak</a>
+    <a href="cv/CV_Ahmad_Ardiawan_Software_Engineer.pdf" class="cv" download>Unduh CV</a>
+  </nav>
+</header>
+
+<main>
+<section class="build" id="top" aria-label="Merakit GPS Speedometer langkah demi langkah">
+
+  <!-- 0 · COVER -->
+  <article class="chapter cover" data-i="0">
+    <div class="cover-in">
+      <div class="eyebrow rv"><span class="dot"></span>Meja kerja · Ahmad Ardiawan</div>
+      <h1 class="title rv"><span>Merakit</span><span class="hl">GPS Speedo<span class="dot">.</span></span></h1>
+      <p class="lede rv">Scroll untuk merakit speedometer GPS buatan saya untuk Ninja Mono, satu komponen per langkah. Tiap komponen membuka satu sisi cara saya bekerja: ERP &amp; HRIS, otomasi AI, dan hardware.</p>
+      <div class="roles rv"><span>People Digitalization Specialist</span><span>ERP / HRIS Developer</span><span>PCB &amp; firmware</span></div>
+      <div class="ctas rv">
+        <a class="btn btn-dark" href="#bab-01">Mulai merakit
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14m-6-6l6 6 6-6"/></svg></a>
+        <a class="btn btn-line" href="#proyek">Langsung ke proyek</a>
+      </div>
+      <p class="note rv">Model 3D adalah rekonstruksi ilustratif (three.js, prosedural), bukan foto produk. Angka kecepatan dan data serial di halaman ini disimulasikan.</p>
+      <div class="scroll-cue rv"><i></i>scroll untuk merakit</div>
+    </div>
+  </article>
+
+  <!-- 1 · SEMUA DI ATAS MEJA (BOM) -->
+  <article class="chapter" data-i="1" id="bom">
+    <div class="card">
+      <div class="ch-num rv"><b>00</b><span>/ Daftar komponen</span></div>
+      <h2 class="rv">Semua dijejer<br>di atas meja.</h2>
+      <p class="rv">Sebelum menyolder, semua komponen saya jejer dan cek satu per satu. Klik salah satunya untuk membuka lembar spesifikasinya.</p>
+      <ul class="bom rv">
+        <li><button type="button" data-part="pcb"><span class="q">1×</span>PCB 2-layer<em>01</em></button></li>
+        <li><button type="button" data-part="mcu"><span class="q">1×</span>ATmega328P<em>02</em></button></li>
+        <li><button type="button" data-part="xtal"><span class="q">1×</span>Kristal 16 MHz<em>02</em></button></li>
+        <li><button type="button" data-part="gps"><span class="q">1×</span>Modul GPS<em>03</em></button></li>
+        <li><button type="button" data-part="oled"><span class="q">1×</span>OLED 0.96"<em>04</em></button></li>
+        <li><button type="button" data-part="btns"><span class="q">2×</span>Tombol + LED<em>05</em></button></li>
+        <li><button type="button" data-part="power"><span class="q">1×</span>Blok daya 12→5 V<em>06</em></button></li>
+        <li><button type="button" data-part="lid"><span class="q">2×</span>Casing + baut<em>09</em></button></li>
+      </ul>
+    </div>
+  </article>
+
+  <!-- 2 · BAB 01 -->
+  <article class="chapter" data-i="2" id="bab-01">
+    <div class="card">
+      <div class="ch-num rv"><b>01</b><span>/ Casing &amp; PCB</span></div>
+      <h2 class="rv">Fondasi dulu,<br>fitur belakangan.</h2>
+      <p class="rv">PCB dua layer saya rancang sendiri di EasyEDA: jalur daya dibuat lebar, ground plane penuh, dan empat lubang baut di tiap sudut. Kalau fondasinya rapi, komponen berikutnya tinggal ditempatkan.</p>
+      <p class="work rv"><i>Di pekerjaan</i>Di ERP prinsipnya sama. Skema database dan migrasi saya rapikan dulu (140 tabel, 250+ migrasi di WANTECH ERP), baru kemudian membuat layar.</p>
+      <span class="spec rv">PCB 2-layer · FR4 1.6 mm · EasyEDA</span>
+    </div>
+  </article>
+
+  <!-- 3 · BAB 02 -->
+  <article class="chapter" data-i="3" id="bab-02">
+    <div class="card">
+      <div class="ch-num rv"><b>02</b><span>/ Otak</span></div>
+      <h2 class="rv">Satu chip,<br>semua keputusan.</h2>
+      <p class="rv">ATmega328P DIP-28 dengan kristal 16 MHz dan dua kapasitor 22 pF. Chip ini membaca GPS, menghitung kecepatan, lalu menentukan apa yang tampil di layar.</p>
+      <p class="work rv"><i>Di pekerjaan</i>Mirip business logic di ERP: aturan lembur bertingkat, payroll, dan jurnal otomatis ditulis di satu tempat, lalu dipakai di mana saja.</p>
+      <span class="spec rv">ATmega328P · DIP-28 · 16 MHz</span>
+    </div>
+  </article>
+
+  <!-- 4 · BAB 03 -->
+  <article class="chapter" data-i="4" id="bab-03">
+    <div class="card">
+      <div class="ch-num rv"><b>03</b><span>/ GPS</span></div>
+      <h2 class="rv">Data datang<br>dari langit.</h2>
+      <p class="rv">Modul GPS mengirim kalimat NMEA lewat UART setiap detik. Firmware mengurai <b>$GPRMC</b> untuk kecepatan dan <b>$GPGGA</b> untuk jumlah satelit.</p>
+      <p class="work rv"><i>Di pekerjaan</i>Pekerjaan harian saya polanya sama: menarik data dari API (Meta, TikTok, Claude), memvalidasi, lalu menyimpannya dengan rapi.</p>
+      <span class="spec rv">NMEA 0183 · UART 9600 baud · 1 Hz</span>
+    </div>
+  </article>
+
+  <!-- 5 · BAB 04 -->
+  <article class="chapter" data-i="5" id="bab-04">
+    <div class="card">
+      <div class="ch-num rv"><b>04</b><span>/ Layar</span></div>
+      <h2 class="rv">Satu angka besar,<br>langsung terbaca.</h2>
+      <p class="rv">OLED 128 × 64 lewat I²C. Saat menyala, layar menyapa dengan potret saya dalam piksel 1-bit, lalu langsung ke yang penting: km/jam.</p>
+      <p class="work rv"><i>Di pekerjaan</i>Dashboard ERP dan HRIS yang saya rancang memakai aturan yang sama: angka utama paling besar, detail menyusul.</p>
+      <span class="spec rv">OLED 0.96" · 128 × 64 · I²C</span>
+    </div>
+  </article>
+
+  <!-- 6 · BAB 05 -->
+  <article class="chapter" data-i="6" id="bab-05">
+    <div class="card">
+      <div class="ch-num rv"><b>05</b><span>/ Kontrol</span></div>
+      <h2 class="rv">Dua tombol,<br>tanpa manual.</h2>
+      <p class="rv">Tombol MODE dan RESET trip, plus dua LED status: hijau berarti GPS sudah fix, merah berarti masih mencari sinyal.</p>
+      <p class="work rv"><i>Di pekerjaan</i>Form rekrutmen, psikotes, dan lembur di HRIS saya buat sependek mungkin supaya karyawan tidak perlu membaca panduan.</p>
+      <span class="spec rv">2 × tactile 12 mm · 2 × LED 3 mm</span>
+    </div>
+  </article>
+
+  <!-- 7 · BAB 06 -->
+  <article class="chapter" data-i="7" id="bab-06">
+    <div class="card">
+      <div class="ch-num rv"><b>06</b><span>/ Daya</span></div>
+      <h2 class="rv">Listrik motor itu kasar.<br>Rangkaian harus tahan.</h2>
+      <p class="rv">Daya 12 V dari aki masuk lewat terminal, diturunkan ke 5 V oleh regulator, dan diberi kapasitor penyangga untuk meredam lonjakan saat starter.</p>
+      <p class="work rv"><i>Di pekerjaan</i>Di software saya menjaga hal serupa: Row Level Security di PostgreSQL, migrasi yang terkontrol, dan integration test sebelum rilis.</p>
+      <span class="spec rv">12 V aki → 5 V · regulator · elco</span>
+    </div>
+  </article>
+
+  <!-- 8 · BAB 07 -->
+  <article class="chapter tall" data-i="8" id="bab-07">
+    <div class="card">
+      <div class="ch-num rv"><b>07</b><span>/ Kabel</span></div>
+      <h2 class="rv">Kabel rapi itu<br>fitur keselamatan.</h2>
+      <p class="rv">Setiap kabel diberi warna sesuai fungsi. Klik kabel di model 3D, atau di daftar ini, untuk melihat jalurnya.</p>
+      <div class="wires rv" id="wire-list"></div>
+      <p class="work rv"><i>Di pekerjaan</i>Merakit kabel body injeksi di WANTECH mengajari saya bahwa mendokumentasikan jalur kabel sama pentingnya dengan menyoldernya.</p>
+    </div>
+  </article>
+
+  <!-- 9 · BAB 08 -->
+  <article class="chapter tall" data-i="9" id="bab-08">
+    <div class="card">
+      <div class="ch-num rv"><b>08</b><span>/ Firmware</span></div>
+      <h2 class="rv">Halo dunia,<br>versi motor.</h2>
+      <p class="rv">Firmware di-upload dari laptop. Serial Monitor mulai menampilkan NMEA, dan layar menyala dengan potret saya sebelum angka pertama muncul.</p>
+      <ul class="check rv" aria-label="Checklist uji pertama">
+        <li>Tegangan 5 V stabil</li><li>Layar I²C terdeteksi</li><li>GPS fix, satelit terkunci</li><li>Tombol &amp; LED merespons</li>
+      </ul>
+      <p class="work rv"><i>Di pekerjaan</i>Kebiasaan ini saya bawa ke ERP: 14 suite integration test dijalankan sebelum deploy.</p>
+      <span class="spec rv">C++ · Arduino framework · Serial 9600</span>
+    </div>
+  </article>
+
+  <!-- 10 · BAB 09 -->
+  <article class="chapter" data-i="10" id="bab-09">
+    <div class="card">
+      <div class="ch-num rv"><b>09</b><span>/ Tutup</span></div>
+      <h2 class="rv">Rapi di luar,<br>rapi di dalam.</h2>
+      <p class="rv">Casing ditutup. Jendela akrilik pas di atas OLED, tombol dan LED menembus tutup, dan empat baut M3 dipasang di sudut. Siap dipasang di setang.</p>
+      <p class="work rv"><i>Di pekerjaan</i>Sama seperti merilis fitur: dokumentasi, akses, dan serah terima ke user dibereskan sebelum disebut selesai.</p>
+      <span class="spec rv">4 × baut M3 · jendela akrilik</span>
+    </div>
+  </article>
+
+  <!-- 11 · BAB 10 -->
+  <article class="chapter tall" data-i="11" id="bab-10">
+    <div class="card">
+      <div class="ch-num rv"><b>10</b><span>/ Jadi</span></div>
+      <h2 class="rv">Speedometer jadi.<br>Saatnya kenalan.</h2>
+      <div class="hello rv">
+        <div class="avatar"><img src="assets/wawan.webp" alt="Foto Ahmad Ardiawan" width="64" height="64"></div>
+        <div><b>Ahmad Ardiawan</b><small>People Digitalization Specialist<br>PT Mahakarya Kemasan Digital · Kota Kediri</small></div>
+      </div>
+      <p class="rv">Saya membangun dan mengelola ERP/HRIS, mengotomasi pekerjaan dengan AI, dan sesekali kembali ke solder. Putar modelnya, atau lihat proyek lain dari meja yang sama.</p>
+      <div class="toggles rv">
+        <button type="button" class="chip-btn" id="btn-reboot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v8M6.3 7.3a8 8 0 1011.4 0"/></svg>Nyalakan ulang</button>
+        <button type="button" class="chip-btn" id="btn-peek" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Intip isi</button>
+      </div>
+      <div class="final-ctas rv">
+        <a class="btn btn-dark sm" href="#proyek">Lihat proyek</a>
+        <a class="btn btn-amber sm" href="cv/CV_Ahmad_Ardiawan_Software_Engineer.pdf" download>Unduh CV</a>
+        <button type="button" class="btn btn-line sm" id="btn-again">Rakit ulang ↺</button>
+      </div>
+      <p class="note rv" style="margin-top:14px">Kecepatan di layar disimulasikan.</p>
+    </div>
+  </article>
+</section>
+
+<!-- ================= PROYEK ================= -->
+<section class="after" id="proyek">
+  <div class="wrap">
+    <div class="about">
+      <div class="monitor" aria-label="Monitor berisi profil singkat">
+        <div class="screen">
+          <div class="scr-bar"><i></i><i></i><i></i><span>~/tentang-saya.md</span></div>
+          <div class="scr-body">
+            <div class="scr-photo"><img src="assets/wawan.webp" alt="Foto Ahmad Ardiawan" loading="lazy"><div class="scan"></div></div>
+            <div class="scr-text">
+              <div class="cmd">$ whoami</div>
+              <h3>Ahmad Ardiawan</h3>
+              <div class="role">People Digitalization Specialist · ERP / HRIS Developer</div>
+              <ul class="kv">
+                <li><span>fokus</span>ERP / HRIS, otomasi AI, hardware</li>
+                <li><span>stack</span>React, Node.js, Supabase/PostgreSQL, Python</li>
+                <li><span>lokasi</span>Kota Kediri, Jawa Timur <i class="cursor"></i></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="stand"></div><div class="foot"></div>
+      </div>
+      <div class="about-text">
+        <div class="ch-num"><b>++</b><span>/ Di luar meja solder</span></div>
+        <h3>Halo, saya Wawan.</h3>
+        <p>Latar belakang saya HR, dan sehari-hari saya menulis kode. Di PT Mahakarya Kemasan Digital saya mengelola ERP/HRIS perusahaan. Di luar jam kerja saya membangun ERP sendiri dari skema database sampai deployment, dan sesekali merancang PCB.</p>
+        <div class="skills">
+          <div class="skill"><b>ERP / HRIS</b><span>Rekrutmen, psikotes, lembur bertingkat, payroll, KPI, LMS, CoA dan jurnal otomatis.</span></div>
+          <div class="skill"><b>AI &amp; otomasi</b><span>Claude API, pipeline konten dan iklan, validasi output LLM dengan Pydantic, job asinkron.</span></div>
+          <div class="skill"><b>Hardware</b><span>ATmega328, PCB 2-layer di EasyEDA, GPS/UART, OLED I²C, wiring harness.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-head">
+      <div class="ch-num"><b>++</b><span>/ Proyek lain dari meja yang sama</span></div>
+      <h2>Dari database<br>sampai PCB.</h2>
+      <p>Proyek yang menggambarkan cara saya bekerja: dirancang sendiri, dibangun sampai jalan, dan bisa dibuktikan.</p>
+    </div>
+
+    <div class="proj">
+      <article class="pc big">
+        <div class="media"><img src="assets/projects/wantech-dashboard.webp" alt="Dashboard owner WANTECH ERP" loading="lazy"><span class="url">wantech-erp.pages.dev</span></div>
+        <div class="body">
+          <div class="meta"><span class="live">Live · aktif dikembangkan</span><span>2026 · proyek mandiri</span></div>
+          <h3>WANTECH ERP — SaaS multi-tenant bengkel</h3>
+          <p>Antrian dan work order, gudang, pembelian, keuangan (CoA, jurnal otomatis, pajak), HRD dan payroll, CRM, sampai asisten AI. Saya rancang dan bangun sendiri dari skema database hingga deployment.</p>
+          <div class="metrics">
+            <div><b data-count="140">0</b><span>tabel PostgreSQL</span></div>
+            <div><b data-count="250" data-suffix="+">0</b><span>migrasi SQL</span></div>
+            <div><b data-count="14">0</b><span>suite integration test</span></div>
+            <div><b data-count="12">0</b><span>Edge Functions</span></div>
+          </div>
+          <div class="tags"><span>React 19</span><span>Supabase</span><span>PostgreSQL + RLS</span><span>Ant Design</span><span>Turborepo</span><span>Cloudflare Pages</span></div>
+          <div class="cta"><a class="btn btn-dark sm" href="https://wantech-erp.pages.dev" target="_blank" rel="noopener">Buka live demo ↗</a></div>
+        </div>
+      </article>
+
+      <article class="pc mid">
+        <div class="media"><img src="assets/projects/pcb.webp" alt="Layout PCB holder module ATmega328 di EasyEDA" loading="lazy"><span class="url">EasyEDA · v4</span></div>
+        <div class="body">
+          <div class="meta"><span>Hardware</span><span>Desain v4</span></div>
+          <h3>PCB Holder Module &amp; GPS Speedometer</h3>
+          <p>Modul kontrol ATmega328 dengan kristal, tombol, LED indikator, dan 6 kanal output daya di PCB dua layer hingga revisi keempat, plus speedometer digital yang membaca kecepatan dari GPS.</p>
+          <div class="metrics">
+            <div><b data-count="2">0</b><span>layer PCB</span></div>
+            <div><b data-count="4" data-prefix="v">0</b><span>revisi</span></div>
+            <div><b data-count="28">0</b><span>pin DIP</span></div>
+            <div><b data-count="6">0</b><span>kanal output</span></div>
+          </div>
+          <div class="cta"><a class="btn btn-line sm" href="#bab-01">Rakit lagi di atas ↑</a></div>
+        </div>
+      </article>
+
+      <article class="pc">
+        <div class="media icon-media"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.2 3-5 5.5-5s4.7 1.8 5.5 5M16 6h5M16 10h5M17 14h4"/></svg></div>
+        <div class="body">
+          <div class="meta"><span>PT Mahakarya Kemasan Digital</span><span>2026</span></div>
+          <h3>HRIS ERP internal</h3>
+          <p>Kontributor utama (±230 commit): rekrutmen, psikotes, lembur bertingkat, payroll, KPI, LMS, dan migrasi Firebase ke Supabase.</p>
+        </div>
+      </article>
+
+      <article class="pc">
+        <div class="media"><img src="assets/projects/ai-affiliate.webp" alt="Tampilan AI Affiliate Content Platform" loading="lazy"></div>
+        <div class="body">
+          <div class="meta"><span>FastAPI · PyTorch · Next.js</span><span>2026</span></div>
+          <h3>AI Affiliate Content Platform</h3>
+          <p>CNN MobileNetV3 menganalisis produk, LLM menulis naskah yang divalidasi Pydantic, lalu FFmpeg merender video sebagai job asinkron.</p>
+        </div>
+      </article>
+
+      <article class="pc">
+        <div class="media"><img src="assets/projects/erp-kost.webp" alt="Tampilan ERP Kost" loading="lazy"></div>
+        <div class="body">
+          <div class="meta"><span>React · Supabase · PL/pgSQL</span><span>2026</span></div>
+          <h3>ERP Kost</h3>
+          <p>Enam trigger PL/pgSQL membuat jurnal double-entry otomatis sehingga laba rugi dan neraca selalu terkini.</p>
+        </div>
+      </article>
+
+      <article class="pc wide">
+        <div class="body">
+          <div class="media icon-media"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-6"/></svg></div>
+          <div>
+            <div class="meta"><span>Node.js · Claude API · Meta &amp; TikTok API</span><span>2026</span></div>
+            <h3 style="margin-bottom:6px">ERP Ads Pipeline</h3>
+            <p>Claude API menulis naskah iklan, video dibuat otomatis, lalu kampanye Click-to-WhatsApp dibuat lewat Meta dan TikTok API.</p>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= KONTAK ================= -->
+<section class="after contact" id="kontak">
+  <div class="wrap">
+    <div class="contact-card">
+      <div style="position:relative">
+        <span class="eyebrow"><span class="dot"></span>Mari terhubung</span>
+        <h2>Punya proses yang ingin <em>didigitalisasi</em>?</h2>
+        <p>Saya terbuka untuk peran People Digitalization / HRIS maupun Software Engineer, juga kolaborasi membangun sistem ERP.</p>
+      </div>
+      <div class="links">
+        <a class="link-row" href="mailto:ahmadardiawan437@gmail.com">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>
+          <span>ahmadardiawan437@gmail.com<small>Email</small></span></a>
+        <a class="link-row" href="https://www.linkedin.com/in/ahmad-ardiawan-9688712a2" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 11.02 5 2.5 2.5 0 01-.02-5zM3 9h4v12H3zm7 0h3.8v1.7h.05c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.78 2.65 4.78 6.1V21h-4v-5.5c0-1.3-.02-3-1.83-3-1.83 0-2.12 1.43-2.12 2.9V21H10z"/></svg>
+          <span>linkedin.com/in/ahmad-ardiawan-9688712a2<small>LinkedIn</small></span></a>
+        <a class="link-row" href="https://github.com/iamoneee" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 015 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0012 2z"/></svg>
+          <span>github.com/iamoneee<small>GitHub</small></span></a>
+        <a class="link-row" href="cv/CV_Ahmad_Ardiawan_Software_Engineer.pdf" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>
+          <span>CV Software Engineer<small>PDF · versi developer</small></span></a>
+        <a class="link-row" href="cv/CV_Ahmad_Ardiawan_People_Digitalization_Specialist.pdf" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>
+          <span>CV People Digitalization<small>PDF · versi HR / HRIS</small></span></a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap"><span>© 2026 Ahmad Ardiawan · Kota Kediri, Jawa Timur</span><span>Dibangun dengan three.js · Lenis · HTML/CSS</span></div></footer>
+
+<!-- HUD langkah -->
+<nav class="bar" id="bar" aria-label="Navigasi langkah perakitan">
+  <i class="prog" id="prog"></i>
+  <div class="bar-title"><span class="dot"></span>Meja kerja <span class="sl">/</span> GPS speedo build</div>
+  <div class="steps" id="steps"></div>
+  <div class="count"><span class="lbl">Langkah </span><b id="cnow">00</b> / 10</div>
+</nav>
+
+<!-- lembar spesifikasi -->
+<aside class="sheet" id="sheet" aria-live="polite" aria-hidden="true">
+  <button type="button" class="x" id="sheet-x" aria-label="Tutup lembar">×</button>
+  <div class="k" id="sh-k">Lembar spesifikasi</div>
+  <h3 id="sh-t"></h3>
+  <p id="sh-d"></p>
+  <dl id="sh-l"></dl>
+</aside>
+
+<script src="assets/photo-data.js"></script>
+<script defer src="assets/env-data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+
+<!-- =========================================================
+     UI: scroll → progres bab, HUD, lembar spesifikasi, count-up
+     (tetap berjalan walau WebGL/three.js gagal dimuat)
+     ========================================================= -->
+<script>
+(function () {
+  "use strict";
+  var html = document.documentElement;
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var APP = window.APP = { p: 0, glReady: false, focus: null, selWire: -1, reboot: 0, peek: false, reduced: reduced, stageVisible: true };
+  function clamp(v, a, b) { return Math.min(b === undefined ? 1 : b, Math.max(a || 0, v)); }
+
+  /* ---------- data komponen (dipakai tooltip 3D & lembar spesifikasi) ---------- */
+  APP.INFO = {
+    tray:  { n: "Casing bawah", ch: "01", d: "Rumah seluruh rangkaian, dengan dudukan PCB dan lubang kabel.", l: [["Dudukan", "4 × standoff M3"], ["Lubang kabel", "2 grommet (GPS & daya)"]] },
+    pcb:   { n: "PCB 2-layer", ch: "01", d: "Dirancang sendiri di EasyEDA: jalur daya lebar, ground plane, empat lubang mounting.", l: [["Layer", "2 (top + bottom)"], ["Bahan", "FR4 1.6 mm"], ["Tool", "EasyEDA"]] },
+    mcu:   { n: "ATmega328P", ch: "02", d: "Mikrokontroler 8-bit yang membaca GPS, menghitung kecepatan, dan menggambar layar.", l: [["Paket", "DIP-28"], ["Clock", "16 MHz (kristal)"], ["Flash / SRAM", "32 KB / 2 KB"]] },
+    xtal:  { n: "Kristal 16 MHz", ch: "02", d: "Sumber detak yang stabil agar timing UART tetap akurat.", l: [["Frekuensi", "16 MHz"], ["Kapasitor beban", "2 × 22 pF"]] },
+    gps:   { n: "Modul GPS", ch: "03", d: "Penerima satelit dengan antena keramik, mengirim kalimat NMEA setiap detik.", l: [["Protokol", "NMEA 0183"], ["Antarmuka", "UART 9600 baud"], ["Update", "1 Hz"]] },
+    j1:    { n: "Konektor GPS 4-pin", ch: "03", d: "Konektor berkunci supaya kabel GPS tidak terlepas karena getaran.", l: [["Pin", "VCC · GND · TX · RX"]] },
+    oled:  { n: "Layar OLED 0.96\"", ch: "04", d: "Menampilkan potret saya saat boot, lalu kecepatan dan jumlah satelit.", l: [["Resolusi", "128 × 64"], ["Antarmuka", "I²C"], ["Warna", "monokrom"]] },
+    j3:    { n: "Header I²C 4-pin", ch: "04", d: "Sambungan dari PCB ke layar.", l: [["Pin", "GND · VCC · SCL · SDA"]] },
+    btns:  { n: "Tombol MODE & RESET", ch: "05", d: "Ganti tampilan dan reset trip. Tutup tombol menembus casing.", l: [["Tipe", "Tactile 12 mm"], ["Input", "D5 · D6 (pull-up)"]] },
+    leds:  { n: "LED status", ch: "05", d: "Hijau: GPS fix. Merah: masih mencari satelit.", l: [["Ukuran", "3 mm"], ["Jumlah", "2"]] },
+    res:   { n: "Resistor LED", ch: "05", d: "Pembatas arus untuk kedua LED status.", l: [["Nilai", "2 × 330 Ω"]] },
+    power: { n: "Blok daya 12 V → 5 V", ch: "06", d: "Terminal input aki, regulator, dan kapasitor penyangga lonjakan saat starter.", l: [["Input", "12 V aki motor"], ["Output", "5 V"], ["Penyangga", "2 × elco"]] },
+    lid:   { n: "Tutup casing", ch: "09", d: "Jendela akrilik di atas OLED, plus lubang untuk tombol dan LED.", l: [["Jendela", "akrilik bening"], ["Pengikat", "4 × baut M3"]] },
+    screw: { n: "Baut M3", ch: "09", d: "Empat baut di sudut untuk mengunci tutup.", l: [["Ukuran", "M3"]] },
+    laptop:{ n: "Laptop kerja", ch: "08", d: "Tempat firmware ditulis dan di-upload. Layarnya menampilkan foto saya.", l: [["Firmware", "C++ / Arduino"], ["Serial", "9600 baud"]] },
+    polaroid:{ n: "Si perakit", ch: "—", d: "Ahmad Ardiawan, yang merakit semua ini.", l: [["Kota", "Kediri, Jawa Timur"]] }
+  };
+  APP.WIRES = [
+    { n: "GPS VCC → 5 V",  c: "#d7322b", from: "GPS · VCC", to: "J1 → jalur 5 V", sig: "Daya" },
+    { n: "GPS GND → GND",  c: "#2b2b2b", from: "GPS · GND", to: "J1 → ground plane", sig: "Ground" },
+    { n: "GPS TX → D3",    c: "#f2c230", from: "GPS · TX", to: "ATmega328 pin 5 (D3)", sig: "UART · NMEA masuk" },
+    { n: "GPS RX ← D4",    c: "#2f9e55", from: "ATmega328 pin 6 (D4)", to: "GPS · RX", sig: "UART · konfigurasi" },
+    { n: "OLED GND",       c: "#2b2b2b", from: "J3 · GND", to: "OLED · GND", sig: "Ground" },
+    { n: "OLED VCC",       c: "#d7322b", from: "J3 · VCC (5 V)", to: "OLED · VCC", sig: "Daya" },
+    { n: "OLED SCL ← A5",  c: "#ececec", from: "ATmega328 pin 28 (A5)", to: "OLED · SCL", sig: "I²C clock" },
+    { n: "OLED SDA ↔ A4",  c: "#2f6fd6", from: "ATmega328 pin 27 (A4)", to: "OLED · SDA", sig: "I²C data" },
+    { n: "Aki + → 12 V",   c: "#d7322b", from: "Aki motor (+)", to: "Terminal J2 + → regulator", sig: "Daya 12 V" },
+    { n: "Aki − → GND",    c: "#2b2b2b", from: "Aki motor (−)", to: "Terminal J2 − → ground", sig: "Ground" }
+  ];
+
+  /* ---------- smooth scroll (Lenis) ---------- */
+  var lenis = null;
+  if (!reduced && window.Lenis) {
+    try { lenis = new window.Lenis({ lerp: 0.085, wheelMultiplier: 0.9, smoothWheel: true }); } catch (e) { lenis = null; }
+  }
+  APP.lenis = lenis;
+  function scrollToY(y, dur) {
+    if (lenis) lenis.scrollTo(y, { duration: dur || 1.6 });
+    else window.scrollTo({ top: y, behavior: reduced ? "auto" : "smooth" });
+  }
+  APP.scrollToY = scrollToY;
+
+  /* ---------- progres bab: p = indeks bab (pecahan) dari posisi scroll ---------- */
+  var chapters = [].slice.call(document.querySelectorAll(".chapter"));
+  var centers = [];
+  function measure() {
+    var sy = window.scrollY;
+    centers = chapters.map(function (el) { var r = el.getBoundingClientRect(); return r.top + sy + r.height / 2; });
+  }
+  measure();
+  window.addEventListener("resize", measure);
+  window.addEventListener("load", measure);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+  function computeP() {
+    var y = window.scrollY + window.innerHeight / 2, n = centers.length;
+    if (y <= centers[0]) return 0;
+    for (var i = 0; i < n - 1; i++) if (y < centers[i + 1]) return i + (y - centers[i]) / (centers[i + 1] - centers[i]);
+    return n - 1 + Math.min(0.99, (y - centers[n - 1]) / window.innerHeight);
+  }
+  function goChapter(i) { measure(); scrollToY(centers[i] - window.innerHeight / 2, 1.8); }
+  APP.goChapter = goChapter;
+
+  /* ---------- HUD langkah ---------- */
+  var stepsEl = document.getElementById("steps"), stepBtns = [];
+  chapters.forEach(function (c, i) {
+    if (i === 0) return;
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = String(i - 1).padStart(2, "0");
+    b.setAttribute("aria-label", i === 1 ? "Daftar komponen" : "Langkah " + (i - 1));
+    b.addEventListener("click", function () { goChapter(i); });
+    stepsEl.appendChild(b); stepBtns.push(b);
+  });
+
+  /* ---------- tautan jangkar (#...) ---------- */
+  document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      var id = a.getAttribute("href");
+      if (id === "#top") { e.preventDefault(); scrollToY(0, 2.2); return; }
+      var el = document.querySelector(id); if (!el) return;
+      e.preventDefault();
+      var ci = chapters.indexOf(el);
+      if (ci >= 0) goChapter(ci);
+      else scrollToY(el.getBoundingClientRect().top + window.scrollY - 10, 1.8);
+    });
+  });
+
+  /* ---------- daftar kabel (bab 07) ---------- */
+  var wl = document.getElementById("wire-list");
+  APP.WIRES.forEach(function (w, i) {
+    var b = document.createElement("button");
+    b.type = "button"; b.setAttribute("aria-pressed", "false"); b.dataset.wire = i;
+    b.innerHTML = '<i style="background:' + w.c + '"></i>' + w.n;
+    b.addEventListener("click", function () { APP.openWire(i); });
+    wl.appendChild(b);
+  });
+
+  /* ---------- lembar spesifikasi ---------- */
+  var sheet = document.getElementById("sheet"),
+      shK = document.getElementById("sh-k"), shT = document.getElementById("sh-t"),
+      shD = document.getElementById("sh-d"), shL = document.getElementById("sh-l");
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+  function rows(list) {
+    shL.innerHTML = "";
+    list.forEach(function (r) {
+      var dt = document.createElement("dt"), dd = document.createElement("dd");
+      dt.textContent = r[0]; dd.innerHTML = r[1]; shL.appendChild(dt); shL.appendChild(dd);
+    });
+  }
+  function showSheet() { sheet.classList.add("open"); sheet.setAttribute("aria-hidden", "false"); }
+  function markWire(i) { wl.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.dataset.wire === i)); }); }
+  APP.openSheet = function (id) {
+    var d = APP.INFO[id]; if (!d) return;
+    APP.focus = id; APP.selWire = -1; markWire(-1);
+    shK.textContent = "Lembar spesifikasi · bab " + d.ch;
+    shT.textContent = d.n; shD.textContent = d.d;
+    rows(d.l.map(function (r) { return [r[0], esc(r[1])]; }));
+    showSheet();
+  };
+  APP.openWire = function (i) {
+    var w = APP.WIRES[i]; if (!w) return;
+    APP.selWire = i; APP.focus = null; markWire(i);
+    shK.textContent = "Detail sambungan · kabel " + String(i + 1).padStart(2, "0");
+    shT.textContent = w.n; shD.textContent = "Ilustrasi jalur kabel pada rakitan ini.";
+    rows([["Dari", esc(w.from)], ["Ke", esc(w.to)], ["Sinyal", esc(w.sig)], ["Warna", '<span class="sw" style="background:' + w.c + '"></span>' + w.c]]);
+    showSheet();
+  };
+  APP.closeSheet = function () {
+    sheet.classList.remove("open"); sheet.setAttribute("aria-hidden", "true");
+    APP.focus = null; APP.selWire = -1; markWire(-1);
+  };
+  document.getElementById("sheet-x").addEventListener("click", APP.closeSheet);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") APP.closeSheet(); });
+  document.querySelectorAll("[data-part]").forEach(function (b) {
+    b.addEventListener("click", function () { APP.openSheet(b.dataset.part); });
+  });
+
+  /* ---------- tombol bab terakhir ---------- */
+  document.getElementById("btn-reboot").addEventListener("click", function () { APP.reboot++; });
+  var peekBtn = document.getElementById("btn-peek");
+  peekBtn.addEventListener("click", function () {
+    APP.peek = !APP.peek; peekBtn.setAttribute("aria-pressed", String(APP.peek));
+  });
+  document.getElementById("btn-again").addEventListener("click", function () { APP.closeSheet(); scrollToY(0, reduced ? 0 : 5); });
+
+  /* ---------- count-up ---------- */
+  var counted = new WeakSet();
+  var io = new IntersectionObserver(function (ents) {
+    ents.forEach(function (en) {
+      if (!en.isIntersecting || counted.has(en.target)) return;
+      counted.add(en.target);
+      var el = en.target, to = +el.dataset.count, pre = el.dataset.prefix || "", suf = el.dataset.suffix || "", t0 = performance.now(), dur = reduced ? 1 : 1400;
+      (function step(now) {
+        var k = clamp((now - t0) / dur), v = Math.round(to * (1 - Math.pow(1 - k, 3)));
+        el.textContent = pre + v + suf; if (k < 1) requestAnimationFrame(step);
+      })(t0);
+    });
+  }, { threshold: 0.4 });
+  document.querySelectorAll("[data-count]").forEach(function (el) { io.observe(el); });
+
+  /* ---------- loader / fallback bila 3D gagal ---------- */
+  var loader = document.getElementById("loader");
+  APP.hideLoader = function () { loader.classList.add("done"); };
+  setTimeout(function () { if (!APP.glReady) { html.classList.add("no-gl"); APP.hideLoader(); } }, 15000);
+
+  /* ---------- loop UI ---------- */
+  var cnow = document.getElementById("cnow"), prog = document.getElementById("prog"),
+      bar = document.getElementById("bar"), proj = document.getElementById("proyek"), last = -1;
+  function tick(t) {
+    requestAnimationFrame(tick);
+    if (lenis) lenis.raf(t);
+    var p = computeP(); APP.p = p;
+    var cur = Math.min(chapters.length - 1, Math.round(p));
+    if (cur !== last) {
+      last = cur;
+      chapters.forEach(function (c, i) { c.classList.toggle("on", i === cur); });
+      stepBtns.forEach(function (b, j) { var idx = j + 1; b.classList.toggle("cur", idx === cur); b.classList.toggle("done", idx < cur); });
+      cnow.textContent = String(Math.max(0, cur - 1)).padStart(2, "0");
+      if (cur !== 8 && APP.selWire >= 0) APP.closeSheet();
+    }
+    prog.style.width = (clamp(p / (chapters.length - 1)) * 100) + "%";
+    var pr = proj.getBoundingClientRect().top;
+    var past = pr < window.innerHeight * 0.88;
+    bar.classList.toggle("hide", past);
+    html.classList.toggle("final", cur >= chapters.length - 1 && !past);
+    APP.stageVisible = pr > 0;
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+
+<!-- =========================================================
+     3D: meja kerja + rakitan GPS speedometer (three.js, prosedural)
+     ========================================================= -->
+<script type="module">
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+
+const APP = window.APP;
+const PHOTO = window.PHOTO || {};
+const html = document.documentElement;
+const canvas = document.getElementById("gl");
+
+/* ---------- util ---------- */
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeIO = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const damp = (a, b, l, dt) => lerp(a, b, 1 - Math.exp(-l * dt));
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+/* ---------- deteksi GPU (sebelum renderer): GPU lemah langsung tier ringan saat loading ---------- */
+const GPU = (() => {
+  try {
+    const c = document.createElement("canvas"), gl = c.getContext("webgl2") || c.getContext("webgl");
+    if (!gl) return "";
+    const ext = gl.getExtension("WEBGL_debug_renderer_info");
+    const r = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || "");
+    const lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
+    return r;
+  } catch (e) { return ""; }
+})();
+const WEAK_GPU = (() => {
+  if (/SwiftShader|llvmpipe|softpipe|Basic Render|Mali-(4|T[67])|Adreno \(TM\) [345]\d\d|PowerVR SGX/i.test(GPU)) return true;
+  const m = GPU.match(/Intel[^,]*?\bHD Graphics\s*(\d+)?/i);       // \bHD → "UHD Graphics" tidak ikut
+  return !!m && (!m[1] || (+m[1] >= 2000 && +m[1] <= 4000));        // HD 2000–4000 (Sandy/Ivy Bridge) atau tanpa nomor
+})();
+APP.gpu = GPU; APP.weakGpu = WEAK_GPU;
+
+/* ---------- renderer ---------- */
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+} catch (e) {
+  html.classList.add("no-gl"); APP.hideLoader(); throw e;
+}
+const MOBILE = () => innerWidth < 820;
+const DPR_MAX = Math.min(devicePixelRatio, MOBILE() ? 1.5 : 1.5);
+let dpr = Math.min(DPR_MAX, 1.25);
+renderer.setPixelRatio(dpr);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;   // warna material tetap natural (tidak bergeser seperti ACES)
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;   // bayangan hanya dihitung ulang saat objek bergerak
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+const scene = new THREE.Scene();
+const BG = new THREE.Color("#efeadf");
+scene.background = BG;
+scene.fog = new THREE.Fog(BG, 75, 160);   // hanya memudarkan tepi jauh meja; diskalakan ulang di resize()
+/* lingkungan: HDRI studio asli (Poly Haven, CC0) → pantulan softbox realistis di logam, kaca & plastik.
+   Data di assets/env-data.js (base64) agar tetap jalan lewat file://. Gagal → RoomEnvironment. */
+const pmrem = new THREE.PMREMGenerator(renderer);
+let envSrc = "room";
+try {
+  if (window.ENV_HDR) {
+    const bin = Uint8Array.from(atob(window.ENV_HDR), c => c.charCodeAt(0));
+    const hd = new RGBELoader().setDataType(THREE.HalfFloatType).parse(bin.buffer);
+    const et = new THREE.DataTexture(hd.data, hd.width, hd.height, THREE.RGBAFormat, hd.type);
+    et.colorSpace = THREE.LinearSRGBColorSpace; et.flipY = true; et.generateMipmaps = false;
+    et.minFilter = et.magFilter = THREE.LinearFilter; et.mapping = THREE.EquirectangularReflectionMapping; et.needsUpdate = true;
+    scene.environment = pmrem.fromEquirectangular(et).texture;
+    et.dispose(); window.ENV_HDR = null; envSrc = "hdri";
+  }
+} catch (e) { console.warn("HDRI gagal dimuat, memakai RoomEnvironment", e); }
+if (envSrc !== "hdri") scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = envSrc === "hdri" ? 0.95 : 0.7;
+APP.env = envSrc;
+
+const camera = new THREE.PerspectiveCamera(32, 1, 1, 220);   // near 1 cm: presisi kedalaman cukup untuk lapisan tipis (layar, label)
+
+/* lampu: matahari hangat (bayangan) + fill dingin; sisanya dari HDRI */
+const hemi = new THREE.HemisphereLight(0xfff6e8, 0x4a5a52, 0.28);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0d8, 2.1);
+sun.target.position.set(-2, 0, -6);
+sun.position.copy(sun.target.position).add(V(9, 20, 11).multiplyScalar(1.35));
+sun.castShadow = true;
+sun.shadow.mapSize.set(MOBILE() ? 1024 : 2048, MOBILE() ? 1024 : 2048);
+Object.assign(sun.shadow.camera, { left: -29, right: 29, top: 29, bottom: -29, near: 1, far: 80 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
+scene.add(sun, sun.target);
+const fill = new THREE.DirectionalLight(0xd4e2ff, 0.3);
+fill.position.set(-12, 9, -7);
+scene.add(fill);
+
+/* ---------- helper geometri / material ---------- */
+const M = o => new THREE.MeshStandardMaterial(o);
+function rbox(w, h, d, r = 0.04, s = 3) { return new RoundedBoxGeometry(w, h, d, s, Math.max(0.001, Math.min(r, Math.min(w, h, d) / 2 - 0.001))); }
+function mesh(geo, mat, x = 0, y = 0, z = 0, parent = null, shadow = true) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z);
+  m.castShadow = shadow; m.receiveShadow = true;
+  if (parent) parent.add(m);
+  return m;
+}
+function flatGeo(w, h) { const g = new THREE.PlaneGeometry(w, h); g.rotateX(-Math.PI / 2); return g; }
+function cyl(r, h, seg = 20, r2 = r) { return new THREE.CylinderGeometry(r, r2, h, seg); }
+function canvasTex(w, h, draw, opt = {}) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d", { willReadFrequently: !!opt.read });
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  if (opt.nearest) { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; }
+  else t.anisotropy = maxAniso;
+  t.userData = { c, g, draw };
+  if (draw) draw(g, w, h);
+  return t;
+}
+function redraw(t) { const { c, g, draw } = t.userData; g.clearRect(0, 0, c.width, c.height); draw(g, c.width, c.height); t.needsUpdate = true; }
+function rrectPath(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function shapeRR(w, h, r, cx = 0, cy = 0, path = new THREE.Shape()) {
+  const x = cx - w / 2, y = cy - h / 2;
+  path.moveTo(x + r, y); path.lineTo(x + w - r, y); path.quadraticCurveTo(x + w, y, x + w, y + r);
+  path.lineTo(x + w, y + h - r); path.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  path.lineTo(x + r, y + h); path.quadraticCurveTo(x, y + h, x, y + h - r);
+  path.lineTo(x, y + r); path.quadraticCurveTo(x, y, x + r, y);
+  return path;
+}
+function circlePath(cx, cy, r) { const p = new THREE.Path(); p.absarc(cx, cy, r, 0, Math.PI * 2, true); return p; }
+/* profil putar (urutan titik bawah → atas) untuk benda bulat: tombol, LED, elco, resistor, baut */
+function lathe(pts, seg = 24) { return new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg); }
+
+/* tekstur noise halus (di-bake sekali) untuk permukaan plastik bertekstur */
+const grainTex = canvasTex(256, 256, (g, w, h) => {
+  const id = g.createImageData(w, h); let s = 11;
+  for (let i = 0; i < id.data.length; i += 4) { s = (s * 16807) % 2147483647; const v = 118 + (s % 40); id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; }
+  g.putImageData(id, 0, 0);
+});
+grainTex.colorSpace = THREE.NoColorSpace; grainTex.wrapS = grainTex.wrapT = THREE.RepeatWrapping; grainTex.repeat.set(0.6, 0.6);
+/* bayangan kontak lembut (AO palsu) di bawah benda */
+const blobTex = canvasTex(256, 256, (g, w, h) => {
+  const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+  gr.addColorStop(0, "rgba(0,0,0,.55)"); gr.addColorStop(0.55, "rgba(0,0,0,.28)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+});
+function blob(w, d, parent, y = 0.006, op = 1) {
+  const m = new THREE.Mesh(flatGeo(w, d), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: op }));
+  m.position.y = y; m.renderOrder = -1; m.raycast = () => {}; m.userData.baseOp = op;
+  parent.add(m); parent.userData.blob = m; return m;
+}
+const PM = o => new THREE.MeshPhysicalMaterial(o);
+const MAT = {
+  housing: PM({ color: 0x2a2c30, roughness: 0.58, roughnessMap: grainTex, bumpMap: grainTex, bumpScale: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.55 }),
+  housingIn: M({ color: 0x232528, roughness: 0.75, bumpMap: grainTex, bumpScale: 0.4 }),
+  pcb: M({ color: 0x111316, roughness: 0.4 }),
+  fr4: M({ color: 0x6d6a4e, roughness: 0.7 }),                 // tepi potong PCB (inti FR4)
+  black: M({ color: 0x19191a, roughness: 0.62, bumpMap: grainTex, bumpScale: 0.25 }),   // epoksi cetak IC, body switch
+  plastic: M({ color: 0x1c1c1e, roughness: 0.55 }),
+  white: M({ color: 0xe8e3d6, roughness: 0.6 }),
+  nylon: M({ color: 0xeae6da, roughness: 0.5 }),
+  metal: M({ color: 0xdfe3e8, metalness: 1, roughness: 0.22 }),
+  steel: M({ color: 0xb9bec6, metalness: 1, roughness: 0.34 }),
+  gold: M({ color: 0xd9b56c, metalness: 1, roughness: 0.27 }),
+  tin: M({ color: 0xd3d7dc, metalness: 0.95, roughness: 0.3 }),
+  blueBoard: PM({ color: 0x1a3d7a, roughness: 0.45, clearcoat: 0.55, clearcoatRoughness: 0.3 }),
+  greenBoard: PM({ color: 0x1a4b35, roughness: 0.45, clearcoat: 0.55, clearcoatRoughness: 0.3 }),
+  ceramic: M({ color: 0xb9a07a, roughness: 0.82, bumpMap: grainTex, bumpScale: 0.5 }),
+  glassBlack: PM({ color: 0x040506, roughness: 0.25, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04 }),
+  rubber: M({ color: 0x18191b, roughness: 0.9 }),
+  amberCap: M({ color: 0xcf9630, roughness: 0.42 }),
+  creamCap: M({ color: 0xd8d1c1, roughness: 0.48 }),
+  terminal: M({ color: 0x2f5c9c, roughness: 0.52 }),
+  resistor: M({ color: 0xcbb38c, roughness: 0.5 }),
+  capDisc: M({ color: 0xb4692e, roughness: 0.5 }),
+  /* laptop */
+  alu: M({ color: 0xc4c7cc, metalness: 1, roughness: 0.36 }),
+  aluDark: M({ color: 0x55585e, metalness: 1, roughness: 0.42 }),
+  key: M({ color: 0x1e1f22, roughness: 0.6 }),
+  kbFloor: M({ color: 0x141517, roughness: 0.85 }),
+  bezel: PM({ color: 0x060708, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.03 }),
+  touch: PM({ color: 0xbdc1c7, metalness: 0.35, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.18 }),
+  port: M({ color: 0x0b0b0c, roughness: 0.7 })
+};
+/* dinding casing melengkung & badan IC: bentuknya terbaca dari pantulan softbox HDRI → tetap Standard di tier ringan */
+MAT.housing.userData.keepStd = MAT.black.userData.keepStd = true;
+/* lapisan kaca: hanya pantulan lingkungan yang ditambahkan (additive) di atas layar menyala */
+const glassMat = PM({ color: 0x000000, roughness: 0.14, metalness: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, envMapIntensity: 0.18 });
+
+/* =========================================================
+   MEJA: cutting mat dengan grid, penggaris, aus & goresan pisau
+   ========================================================= */
+const MAT_W = 76, MAT_H = 54, MAT_C = [1, 1], MS = 28;
+const matTex = canvasTex(MAT_W * MS, MAT_H * MS, (g, w, h) => {
+  g.fillStyle = "#22433a"; g.fillRect(0, 0, w, h);
+  let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const wx = x => (x - (MAT_C[0] - MAT_W / 2)) * MS, wz = z => (z - (MAT_C[1] - MAT_H / 2)) * MS;
+  /* noda & aus: bercak lembut besar, area kerja tengah sedikit pudar */
+  for (let i = 0; i < 70; i++) {
+    const x = rnd() * w, y = rnd() * h, r = (60 + rnd() * 260), gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, rnd() > 0.45 ? "rgba(0,0,0,.07)" : "rgba(200,225,210,.03)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  { const gr = g.createRadialGradient(wx(0), wz(0), 0, wx(0), wz(0), 22 * MS); gr.addColorStop(0, "rgba(190,215,200,.05)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
+  for (let i = 0; i < 14000; i++) { g.fillStyle = rnd() > 0.5 ? "rgba(255,255,255,.022)" : "rgba(0,0,0,.05)"; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+  /* grid cetak */
+  const line = (major, big) => { g.strokeStyle = big ? "rgba(232,238,222,.22)" : major ? "rgba(232,238,222,.15)" : "rgba(232,238,222,.065)"; g.lineWidth = big ? 2.2 : major ? 1.5 : 1; };
+  for (let u = 0; u <= MAT_W; u++) { line(u % 5 === 0, u % 10 === 0); g.beginPath(); g.moveTo(u * MS, 0); g.lineTo(u * MS, h); g.stroke(); }
+  for (let v = 0; v <= MAT_H; v++) { line(v % 5 === 0, v % 10 === 0); g.beginPath(); g.moveTo(0, v * MS); g.lineTo(w, v * MS); g.stroke(); }
+  g.fillStyle = "rgba(232,238,222,.45)"; g.font = "600 17px 'IBM Plex Mono', monospace";
+  for (let u = 0; u <= MAT_W; u += 5) g.fillText(String(u), u * MS + 5, wz(-12.6));
+  for (let v = 0; v <= MAT_H; v += 5) g.fillText(String(v), wx(-19.6), v * MS - 5);
+  const cx = wx(17), cy = wz(13);
+  g.strokeStyle = "rgba(232,238,222,.13)"; g.lineWidth = 1.5;
+  [30, 45, 60].forEach(a => { const r = a * Math.PI / 180; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx - Math.cos(r) * 14 * MS, cy - Math.sin(r) * 14 * MS); g.stroke(); });
+  g.beginPath(); g.arc(cx, cy, 5 * MS, Math.PI, Math.PI * 1.5); g.stroke();
+  g.font = "600 15px 'IBM Plex Mono', monospace"; g.fillStyle = "rgba(232,238,222,.26)";
+  g.fillText("SELF-HEALING · cm · MEJA KERJA AA", wx(-19.6), wz(14.6));
+  /* goresan pisau: banyak di area kerja, sebagian lurus mengikuti grid */
+  for (let i = 0; i < 520; i++) {
+    const near = rnd() < 0.7, x = near ? wx((rnd() - 0.5) * 44) : rnd() * w, y = near ? wz((rnd() - 0.5) * 32) : rnd() * h;
+    const L = 10 + rnd() * rnd() * 170, a = rnd() * Math.PI, bend = (rnd() - 0.5) * 8;
+    g.strokeStyle = rnd() > 0.35 ? `rgba(205,228,215,${0.035 + rnd() * 0.08})` : `rgba(5,18,14,${0.08 + rnd() * 0.1})`;
+    g.lineWidth = rnd() > 0.88 ? 1.6 : 0.8;
+    g.beginPath(); g.moveTo(x, y);
+    g.quadraticCurveTo(x + Math.cos(a) * L / 2 - Math.sin(a) * bend, y + Math.sin(a) * L / 2 + Math.cos(a) * bend, x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke();
+  }
+  for (let i = 0; i < 26; i++) {
+    const vert = rnd() > 0.5, k = Math.round(rnd() * (vert ? MAT_W : MAT_H)) * MS + (rnd() - 0.5) * 3, a0 = rnd() * (vert ? h : w), L = (6 + rnd() * 24) * MS;
+    g.strokeStyle = `rgba(205,228,215,${0.04 + rnd() * 0.05})`; g.lineWidth = 0.9;
+    g.beginPath(); vert ? (g.moveTo(k, a0), g.lineTo(k, a0 + L)) : (g.moveTo(a0, k), g.lineTo(a0 + L, k)); g.stroke();
+  }
+});
+const matMesh = mesh(flatGeo(MAT_W, MAT_H), M({ map: matTex, roughness: 0.9 }), MAT_C[0], 0, MAT_C[1], scene, false);
+/* tier ringan: alas terluas di layar memakai warna "matang" tanpa perhitungan cahaya per piksel
+   (tanpa bayangan real-time, pencahayaan bidang datar ini memang seragam) */
+/* kalibrasi dari sampel piksel versi berpencahayaan: matahari hangat (pengali) + pantulan lingkungan tipis (penambah) */
+const matBasic = new THREE.MeshBasicMaterial({ map: matTex, color: new THREE.Color(1.53, 1.06, 0.95) });
+matBasic.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight += vec3(0.006, 0.006, 0.005);\n#include <opaque_fragment>"); };
+/* tebal mat 3 mm + bayangan lembut ke latar (mat tidak terlihat melayang) */
+mesh(rbox(MAT_W, 0.3, MAT_H, 0.12, 2), M({ color: 0x1b3830, roughness: 0.9 }), MAT_C[0], -0.152, MAT_C[1], scene, false);
+{
+  const st = canvasTex(512, 384, (g, w, h) => {
+    g.shadowColor = "rgba(0,0,0,.5)"; g.shadowBlur = 34; g.shadowOffsetX = w;
+    g.fillStyle = "#000"; rrectPath(g, 40 - w, 40, w - 80, h - 80, 10); g.fill();
+  });
+  const sm = new THREE.Mesh(flatGeo(MAT_W * 512 / 432, MAT_H * 384 / 304), new THREE.MeshBasicMaterial({ map: st, transparent: true, depthWrite: false, opacity: 0.75 }));
+  sm.position.set(MAT_C[0] + 0.6, -0.32, MAT_C[1] + 0.8); sm.renderOrder = -2; sm.raycast = () => {}; scene.add(sm);
+}
+
+/* =========================================================
+   RIG: semua komponen speedometer (bisa diputar di bab terakhir)
+   ========================================================= */
+const rig = new THREE.Group(); scene.add(rig);
+const pickables = [];
+const partList = [];
+/* gabungkan mesh statis yang ber-material sama di dalam satu grup → draw call jauh berkurang (penting di GPU lemah).
+   Mesh unik (label, layar, kaca, LED beranimasi, blob bayangan) tetap terpisah karena materialnya unik. */
+let mergedAway = 0;
+function mergeStatic(root) {
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), buckets = new Map();
+  root.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material) || o === root.userData.blob || o.userData.keep) return;
+    const g = o.geometry;
+    if (!g.attributes.normal || !g.attributes.uv || Object.keys(g.morphAttributes).length) return;
+    const key = [o.material.uuid, g.index ? 1 : 0, o.castShadow, o.receiveShadow, o.renderOrder, Object.keys(g.attributes).sort().join(",")].join("|");
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(o);
+  });
+  buckets.forEach(list => {
+    if (list.length < 2) return;
+    const geos = list.map(o => o.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)));
+    const merged = mergeGeometries(geos, false); geos.forEach(g => g.dispose());
+    if (!merged) return;
+    const m = new THREE.Mesh(merged, list[0].material);
+    m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow; m.renderOrder = list[0].renderOrder;
+    list.forEach(o => o.removeFromParent());
+    root.add(m); mergedAway += list.length - 1;
+  });
+  return root;
+}
+function part(key, pid, group, cfg) {
+  mergeStatic(group);
+  rig.add(group);
+  const P = {
+    key, pid, g: group, enter: cfg.enter, lift: cfg.lift ?? 2.6, spin: cfg.spin || 0,
+    to: V(cfg.to[0], cfg.to[1], cfg.to[2]), toR: cfg.to[3] || 0,
+    from: V(cfg.from[0], cfg.from[1], cfg.from[2]), fromR: cfg.from[3] || 0, hov: 0, t: 0
+  };
+  group.traverse(o => { if (o.isMesh) { o.userData.pid = pid; pickables.push(o); } });
+  partList.push(P);
+  return P;
+}
+
+/* ---------- posisi pin (koordinat dunia, permukaan PCB y = 0.81) ---------- */
+const PCB_TOP = 0.81;
+const U1 = { x: -1.7, z: 0.6 };
+const pinBottom = k => [U1.x + (k - 7.5) * 0.254, 0.981];           // pin 1..14
+const pinTop = k => [U1.x + ((28 - k) - 6.5) * 0.254, 0.219];        // pin 15..28
+const J1 = { x: -3.8, z: -1.6 }, J1p = i => [J1.x, J1.z + (i - 1.5) * 0.25];
+const J3 = { x: -0.369, z: -1.15 }, J3p = i => [J3.x + (i - 1.5) * 0.254, J3.z];
+const OLED = { x: 2.0, z: -0.4 };
+const SW = [[1.3, 2.1], [2.7, 2.1]];
+const LED = [[3.75, 1.45], [3.75, 2.25]];
+const J2 = { x: 3.75, z: -2.25 };
+const REG = { x: 0, z: -2.25 };
+
+/* =========================================================
+   1) CASING BAWAH
+   ========================================================= */
+function buildTray() {
+  const g = new THREE.Group();
+  const outer = shapeRR(10, 7, 0.9);
+  outer.holes.push(shapeRR(9.3, 6.3, 0.6, 0, 0, new THREE.Path()));
+  const walls = new THREE.ExtrudeGeometry(outer, { depth: 1.44, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.06, bevelSegments: 4, curveSegments: 14 });
+  walls.rotateX(-Math.PI / 2);
+  mesh(walls, MAT.housing, 0, 0.08, 0, g);
+  blob(12.4, 9.4, g);
+  const base = new THREE.ExtrudeGeometry(shapeRR(10, 7, 0.9), { depth: 0.25, bevelEnabled: false, curveSegments: 10 });
+  base.rotateX(-Math.PI / 2);
+  mesh(base, MAT.housingIn, 0, 0, 0, g);
+  [[3.85, 2.45], [-3.85, 2.45], [3.85, -2.45], [-3.85, -2.45]].forEach(([x, z]) => mesh(cyl(0.2, 0.4, 16), MAT.housingIn, x, 0.45, z, g));
+  const gr = cyl(0.26, 0.5, 18); gr.rotateZ(Math.PI / 2);
+  mesh(gr, MAT.rubber, -4.86, 1.0, -1.5, g);
+  mesh(gr, MAT.rubber, 4.86, 1.0, -2.25, g);
+  return g;
+}
+
+/* =========================================================
+   2) PCB — tekstur kanvas: solder mask hitam, jalur, pad emas, silkscreen
+   ========================================================= */
+const PW = 8.5, PH = 5.7, PS = 1024 / PW;
+const P2 = (x, z) => [(x + PW / 2) * PS, (z + PH / 2) * PS];
+const TRACES = [
+  { w: .07, p: [[-1.944, -.55], [-1.944, -.25], [-1.70, -.05], [-1.70, .72], [-1.319, .981]] },
+  { w: .07, p: [[-1.456, -.55], [-1.456, -.2], [-1.446, -.05], [-1.446, .72], [-1.065, .981]] },
+  { w: .07, p: [[-2.423, -.55], [-1.944, -.55]] },
+  { w: .07, p: [[-.977, -.55], [-1.456, -.55]] },
+  { w: .07, p: [J1p(2), [-3.42, -1.475], [-3.42, 1.35], [-2.55, 1.35], [-2.335, 1.15], pinBottom(5)] },
+  { w: .07, p: [J1p(3), [-3.6, -1.225], [-3.6, 1.55], [-2.25, 1.55], [-2.081, 1.38], pinBottom(6)] },
+  { w: .07, p: [pinTop(28), [-3.351, -.35], [-2.95, -.95], [-.45, -.95], J3p(2)] },
+  { w: .07, p: [pinTop(27), [-3.097, -.25], [-2.68, -.8], [-.12, -.8], [.012, -.95], J3p(3)] },
+  { w: .07, p: [[.975, 1.775], [.6, 1.4], [-.811, 1.4], pinBottom(11)] },
+  { w: .07, p: [[2.375, 1.775], [2.375, 1.25], [-.557, 1.25], pinBottom(12)] },
+  { w: .15, p: [[3.75, -2.5], [3.3, -2.75], [1.6, -2.75], [1.15, -2.3], [.75, -1.9], [.254, -1.55]] },
+  { w: .13, p: [[-.254, -1.55], [-.6, -1.9], [-.9, -2.25], [-1.1, -2.25], [-1.5, -2.62], [-3.1, -2.62], [-3.1, -2.2], [-3.3, -1.975], J1p(0)] },
+  { w: .1, p: [J3p(1), [-.496, -1.35], [-.254, -1.55]] },
+  { w: .1, p: [[-1.827, .981], [-1.827, 1.15]] }
+];
+const VIAS = [[-1.827, 1.15], [-.75, -1.42], [-2.95, 2.25], [1.75, -1.05], [3.05, 1.2], [-3.9, .4], [.35, .05]];
+function drawTraces(g, glow) {
+  g.lineCap = "round"; g.lineJoin = "round";
+  TRACES.forEach(t => {
+    g.lineWidth = t.w * PS;
+    g.strokeStyle = glow ? "#c4f8ff" : "#262b30";
+    if (glow) { g.shadowColor = "#38d6ff"; g.shadowBlur = 14; }
+    g.beginPath(); t.p.forEach((pt, i) => { const [x, y] = P2(pt[0], pt[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+  });
+  g.shadowBlur = 0;
+}
+function pad(g, x, z, r = .075, sq = false) {
+  const [px, py] = P2(x, z), rr = r * PS;
+  g.fillStyle = "#cfa04a";
+  if (sq) g.fillRect(px - rr, py - rr, rr * 2, rr * 2); else { g.beginPath(); g.arc(px, py, rr, 0, 7); g.fill(); }
+  g.fillStyle = "#0b0b0b"; g.beginPath(); g.arc(px, py, rr * 0.42, 0, 7); g.fill();
+}
+function silkRect(g, cx, cz, w, h, label, lx = 0, below = false) {
+  const [x, y] = P2(cx - w / 2, cz - h / 2);
+  g.strokeStyle = "#e9e6df"; g.lineWidth = 2.2; g.strokeRect(x, y, w * PS, h * PS);
+  if (label) { g.fillStyle = "#e9e6df"; g.font = "600 15px 'IBM Plex Mono', monospace"; const [tx, ty] = P2(cx - w / 2 + lx, below ? cz + h / 2 + .2 : cz - h / 2 - .08); g.fillText(label, tx, ty); }
+}
+const pcbTex = canvasTex(1024, Math.round(1024 * PH / PW), (g, w, h) => {
+  g.fillStyle = "#101215"; g.fillRect(0, 0, w, h);
+  g.fillStyle = "rgba(255,255,255,.028)"; g.fillRect(.18 * PS, .18 * PS, w - .36 * PS, h - .36 * PS);
+  drawTraces(g, false);
+  [[3.85, 2.45], [-3.85, 2.45], [3.85, -2.45], [-3.85, -2.45]].forEach(([x, z]) => {
+    const [px, py] = P2(x, z);
+    g.fillStyle = "#c89b45"; g.beginPath(); g.arc(px, py, .3 * PS, 0, 7); g.fill();
+    g.fillStyle = "#050505"; g.beginPath(); g.arc(px, py, .17 * PS, 0, 7); g.fill();
+  });
+  for (let k = 1; k <= 14; k++) pad(g, ...pinBottom(k), .075, k === 1);
+  for (let k = 15; k <= 28; k++) pad(g, ...pinTop(k));
+  pad(g, -1.944, -.55); pad(g, -1.456, -.55);
+  pad(g, -2.677, -.55); pad(g, -2.423, -.55); pad(g, -.977, -.55); pad(g, -.723, -.55);
+  for (let i = 0; i < 4; i++) { pad(g, ...J1p(i), .08, i === 0); pad(g, ...J3p(i), .07, i === 0); }
+  SW.forEach(([x, z]) => [[-.325, -.325], [.325, -.325], [-.325, .325], [.325, .325]].forEach(([dx, dz]) => pad(g, x + dx, z + dz, .085)));
+  LED.forEach(([x, z]) => { pad(g, x, z - .127, .065, true); pad(g, x, z + .127, .065); });
+  [[-0.9, 1.75], [-0.9, 2.3]].forEach(([x, z]) => { pad(g, x - .38, z, .07); pad(g, x + .38, z, .07); });
+  [-.254, 0, .254].forEach(dx => pad(g, REG.x + dx, -1.55, .08));
+  pad(g, -1.1, -2.25, .075, true); pad(g, -0.9, -2.25, .075);
+  pad(g, 0.95, -2.3, .075, true); pad(g, 1.15, -2.3, .075);
+  pad(g, J2.x, -2.5, .1, true); pad(g, J2.x, -2.0, .1);
+  [[.85, -1.6], [3.15, -1.6], [.85, .8], [3.15, .8]].forEach(([x, z]) => pad(g, x, z, .13));
+  VIAS.forEach(([x, z]) => pad(g, x, z, .055));
+  silkRect(g, U1.x, U1.z, 3.75, .55, "U1  ATMEGA328P", 0, true);
+  const [nx, ny] = P2(U1.x - 1.875, U1.z); g.beginPath(); g.arc(nx, ny, .12 * PS, -Math.PI / 2, Math.PI / 2); g.stroke();
+  silkRect(g, -1.7, -.55, 1.2, .5, "Y1 16MHz");
+  silkRect(g, -2.55, -.55, .5, .3, "C1", 0, true); silkRect(g, -.85, -.55, .5, .3, "C2", 0, true);
+  silkRect(g, J1.x, J1.z, .6, 1.1, "J1 GPS", -.2);
+  silkRect(g, J3.x, J3.z, 1.1, .3, "J3 I2C", 0, true);
+  SW.forEach(([x, z], i) => { silkRect(g, x, z, 1.25, 1.25, i ? "SW2 RESET" : "SW1 MODE", 0, true); const [cx, cy] = P2(x, z); g.beginPath(); g.arc(cx, cy, .4 * PS, 0, 7); g.stroke(); });
+  LED.forEach(([x, z], i) => { const [cx, cy] = P2(x, z); g.beginPath(); g.arc(cx, cy, .22 * PS, 0, 7); g.stroke(); g.fillText(i ? "D2" : "D1", cx - .62 * PS, cy + 5); });
+  silkRect(g, -.9, 1.75, .95, .25, "R1", -.42, true); silkRect(g, -.9, 2.3, .95, .25, "R2", -.42, true);
+  silkRect(g, REG.x, -2.2, 1.1, .8, "U2 5V", 0, true);
+  [[-1.0, -2.25, "C3"], [1.05, -2.3, "C4"]].forEach(([x, z, l]) => { const [cx, cy] = P2(x, z); g.beginPath(); g.arc(cx, cy, .33 * PS, 0, 7); g.stroke(); g.fillText(l + " +", cx - 20, cy - .42 * PS); });
+  silkRect(g, J2.x, J2.z, .85, 1.05, "J2 12V", -.2);
+  g.setLineDash([8, 7]); silkRect(g, OLED.x, OLED.z, 2.7, 2.8, ""); g.setLineDash([]);
+  g.fillStyle = "#e9e6df";
+  g.font = "600 13px 'IBM Plex Mono', monospace"; { const [x, y] = P2(1.0, -.25); g.fillText("OLED 128x64", x, y); }
+  g.font = "700 26px 'IBM Plex Mono', monospace"; { const [x, y] = P2(-4.0, 2.55); g.fillText("GPS SPEEDOMETER", x, y); }
+  g.font = "500 15px 'IBM Plex Mono', monospace"; { const [x, y] = P2(-4.0, 2.76); g.fillText("A. ARDIAWAN · EasyEDA · 2-LAYER", x, y); }
+});
+const glowTex = canvasTex(1024, Math.round(1024 * PH / PW), (g, w, h) => { g.fillStyle = "#000"; g.fillRect(0, 0, w, h); drawTraces(g, true); });
+const glowMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+/* relief: jalur tembaga & pad sedikit menonjol di bawah solder mask */
+const pcbBump = canvasTex(1024, Math.round(1024 * PH / PW), (g, w, h) => {
+  g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
+  g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#9a9a9a";
+  TRACES.forEach(t => { g.lineWidth = t.w * PS; g.beginPath(); t.p.forEach((pt, i) => { const [x, y] = P2(pt[0], pt[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); });
+  g.fillStyle = "#c8c8c8";
+  const dot = (x, z, r) => { const [px, py] = P2(x, z); g.beginPath(); g.arc(px, py, r * PS, 0, 7); g.fill(); };
+  for (let k = 1; k <= 14; k++) dot(...pinBottom(k), .075); for (let k = 15; k <= 28; k++) dot(...pinTop(k), .075);
+  VIAS.forEach(([x, z]) => dot(x, z, .055));
+  g.fillStyle = "#000"; VIAS.forEach(([x, z]) => dot(x, z, .025));
+});
+pcbBump.colorSpace = THREE.NoColorSpace;
+function buildPCB() {
+  const g = new THREE.Group();
+  const mask = MAT.pcb, fr4 = MAT.fr4;   // grup BoxGeometry: +x −x +y −y +z −z
+  mesh(rbox(8.52, 0.16, 5.72, 0.03, 2), [fr4, fr4, mask, mask, fr4, fr4], 0, 0.08, 0, g);
+  mesh(flatGeo(PW, PH), PM({ map: pcbTex, bumpMap: pcbBump, bumpScale: 1.4, roughness: 0.48, metalness: 0.05, clearcoat: 0.7, clearcoatRoughness: 0.26 }), 0, 0.1615, 0, g, false);
+  mesh(flatGeo(PW, PH), glowMat, 0, 0.165, 0, g, false);
+  return g;
+}
+
+/* =========================================================
+   3) MIKROKONTROLER ATmega328P DIP-28
+   ========================================================= */
+function textPlane(w, h, pxW, draw, mat = {}) {
+  const t = canvasTex(pxW, Math.round(pxW * h / w), draw);
+  const m = new THREE.Mesh(flatGeo(w, h), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.6, ...mat }));
+  m.receiveShadow = true; return m;
+}
+function buildMCU() {
+  const g = new THREE.Group();
+  /* body DIP: bagian atas & bawah garis belah cetakan sedikit menyempit (draft) */
+  mesh(rbox(3.56, 0.17, 0.75, 0.03, 2), MAT.black, 0, 0.135, 0, g);
+  mesh(rbox(3.52, 0.17, 0.72, 0.045, 2), MAT.black, 0, 0.305, 0, g);
+  const lbl = textPlane(3.4, 0.62, 512, (c, w, h) => {
+    c.clearRect(0, 0, w, h);
+    c.fillStyle = "#0a0a0a"; c.beginPath(); c.arc(0, h / 2, h * 0.17, -Math.PI / 2, Math.PI / 2); c.fill();
+    c.fillStyle = "rgba(255,255,255,.14)"; c.beginPath(); c.arc(16, h - 14, 5, 0, 7); c.fill();
+    c.fillStyle = "#b9b9b9"; c.font = "600 30px 'IBM Plex Mono', monospace"; c.fillText("ATMEGA328P-PU", 60, h / 2 + 2);
+    c.font = "500 18px 'IBM Plex Mono', monospace"; c.fillStyle = "#8b8b8b"; c.fillText("8-BIT AVR · 16MHz", 60, h / 2 + 28);
+  });
+  lbl.position.set(0, 0.392, 0); g.add(lbl);
+  const legGeo = new THREE.BoxGeometry(0.06, 0.4, 0.035), shGeo = new THREE.BoxGeometry(0.1, 0.035, 0.12);
+  const legs = new THREE.InstancedMesh(legGeo, MAT.tin, 28), sh = new THREE.InstancedMesh(shGeo, MAT.tin, 28);
+  const m4 = new THREE.Matrix4(); let n = 0;
+  for (let side = -1; side <= 1; side += 2) for (let i = 0; i < 14; i++) {
+    const x = (i - 6.5) * 0.254;
+    m4.makeTranslation(x, 0.0, side * 0.43); legs.setMatrixAt(n, m4);
+    m4.makeTranslation(x, 0.2, side * 0.4); sh.setMatrixAt(n, m4); n++;
+  }
+  legs.castShadow = sh.castShadow = true; g.add(legs, sh);
+  return g;
+}
+
+/* =========================================================
+   4) KRISTAL 16 MHz + 2 kapasitor 22 pF
+   ========================================================= */
+function buildXtal() {
+  const g = new THREE.Group();
+  mesh(rbox(1.1, 0.36, 0.44, 0.17, 4), MAT.metal, 0, 0.22, 0, g);
+  mesh(rbox(1.16, 0.05, 0.5, 0.02), MAT.steel, 0, 0.04, 0, g);
+  const lbl = textPlane(0.8, 0.26, 256, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = "rgba(40,40,40,.75)"; c.font = "700 44px 'IBM Plex Mono', monospace"; c.textAlign = "center"; c.fillText("16.000", w / 2, h / 2 + 16); }, { metalness: 0.6 });
+  lbl.position.set(0, 0.401, 0); g.add(lbl);
+  [-0.85, 0.85].forEach(x => {
+    const d = mesh(cyl(0.17, 0.07, 24), MAT.capDisc, x, 0.36, 0, g); d.rotation.x = Math.PI / 2;
+    [-0.07, 0.07].forEach(dx => mesh(cyl(0.012, 0.3, 6), MAT.tin, x + dx, 0.12, 0, g));
+  });
+  return g;
+}
+
+/* =========================================================
+   5) MODUL GPS (antena patch keramik)
+   ========================================================= */
+let gpsLedMat;
+function buildGPS() {
+  const g = new THREE.Group();
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, z]) => mesh(cyl(0.12, 0.16, 12), MAT.rubber, x, 0.08, z, g));
+  blob(3.4, 3.4, g, 0.006, 0.8);
+  mesh(rbox(2.4, 0.12, 2.4, 0.04, 2), [MAT.fr4, MAT.fr4, MAT.greenBoard, MAT.greenBoard, MAT.fr4, MAT.fr4], 0, 0.22, 0, g);
+  mesh(rbox(1.8, 0.42, 1.8, 0.05, 2), MAT.ceramic, -0.15, 0.49, 0, g);
+  mesh(rbox(1.34, 0.02, 1.34, 0.008, 1), M({ color: 0xd4d6d8, metalness: 1, roughness: 0.48 }), -0.15, 0.705, 0, g);   // patch perak (sablon, doff)
+  mesh(cyl(0.07, 0.06, 12), MAT.metal, -0.05, 0.74, 0.12, g);
+  /* komponen SMD kecil di tepi papan */
+  [[-0.9, 1.05, 0.2, 0.14], [-0.5, 1.05, 0.12, 0.07], [-0.25, 1.05, 0.12, 0.07], [0.15, 1.04, 0.3, 0.18], [0.6, -1.05, 0.12, 0.07], [0.25, -1.05, 0.12, 0.07], [-0.6, -1.04, 0.26, 0.16]].forEach(([x, z, w, d], i) =>
+    mesh(new THREE.BoxGeometry(w, 0.06, d), w > 0.2 ? MAT.black : (i % 2 ? MAT.capDisc : MAT.ceramic), x, 0.31, z, g, false));
+  gpsLedMat = M({ color: 0xff3b30, emissive: 0xff2a1a, emissiveIntensity: 0, roughness: 0.3 });
+  mesh(new THREE.BoxGeometry(0.12, 0.05, 0.08), gpsLedMat, -0.95, 0.3, 1.0, g);
+  mesh(new THREE.BoxGeometry(0.16, 0.1, 1.05), MAT.plastic, 1.1, 0.33, 0, g);
+  for (let i = 0; i < 4; i++) mesh(new THREE.BoxGeometry(0.05, 0.26, 0.05), MAT.gold, 1.1, 0.45, (i - 1.5) * 0.254, g);
+  const lbl = textPlane(1.0, 0.5, 256, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = "#e8efe9"; c.font = "600 30px 'IBM Plex Mono', monospace"; c.fillText("GPS", 8, 44); c.font = "500 22px 'IBM Plex Mono', monospace"; c.fillText("NMEA", 8, 84); });
+  lbl.position.set(0.62, 0.281, 0.85); lbl.rotation.y = Math.PI / 2; g.add(lbl);
+  return g;
+}
+
+/* =========================================================
+   6) OLED 0.96" — layar menampilkan potret saya (1-bit) + kecepatan
+   ========================================================= */
+const OW = 128, OH = 64;
+const oledTex = canvasTex(OW, OH, (g) => { g.fillStyle = "#000"; g.fillRect(0, 0, OW, OH); }, { nearest: true, read: true });
+const og = oledTex.userData.g;
+const oledMat = new THREE.MeshBasicMaterial({ map: oledTex, toneMapped: false, fog: false });
+const portraitImg = new Image(); if (PHOTO.portrait) portraitImg.src = PHOTO.portrait;
+const photoImg = new Image(); if (PHOTO.polaroid) photoImg.src = PHOTO.polaroid;
+function buildOLED() {
+  const g = new THREE.Group();
+  // standoff lebih tinggi: permukaan layar (y dunia ≈ 1.57) tepat di bawah tutup (1.60) agar tidak terpotong jendela saat dilihat miring
+  [[-1.15, -1.2], [1.15, -1.2], [-1.15, 1.2], [1.15, 1.2]].forEach(([x, z]) => mesh(cyl(0.11, 0.54, 12), MAT.nylon, x, 0.27, z, g));
+  mesh(rbox(2.7, 0.12, 2.8, 0.04, 2), [MAT.fr4, MAT.fr4, MAT.blueBoard, MAT.blueBoard, MAT.fr4, MAT.fr4], 0, 0.6, 0, g);
+  mesh(rbox(2.6, 0.1, 1.62, 0.02), MAT.glassBlack, 0, 0.71, 0.15, g);
+  mesh(new THREE.BoxGeometry(1.1, 0.012, 0.3), M({ color: 0xa8742a, roughness: 0.4, metalness: 0.2 }), 0, 0.665, 1.05, g, false);   // kabel flex panel
+  mesh(flatGeo(2.3, 1.15), oledMat, 0, 0.762, 0.15, g, false);
+  mesh(flatGeo(2.3, 1.15), glassMat, 0, 0.764, 0.15, g, false);
+  mesh(new THREE.BoxGeometry(1.05, 0.09, 0.22), MAT.plastic, 0, 0.7, -1.25, g);
+  for (let i = 0; i < 4; i++) mesh(new THREE.BoxGeometry(0.05, 0.16, 0.05), MAT.gold, (i - 1.5) * 0.254, 0.73, -1.25, g);
+  const lbl = textPlane(1.3, 0.2, 256, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = "#e9f0ff"; c.font = "600 24px 'IBM Plex Mono', monospace"; c.fillText("GND VCC SCL SDA", 6, 30); });
+  lbl.position.set(0, 0.661, -1.0); g.add(lbl);
+  return g;
+}
+
+/* ---------- header & konektor ---------- */
+function buildJ1() {
+  const g = new THREE.Group();
+  mesh(rbox(0.55, 0.55, 1.05, 0.03), MAT.white, 0, 0.28, 0, g);
+  for (let i = 0; i < 4; i++) mesh(new THREE.BoxGeometry(0.22, 0.05, 0.16), MAT.plastic, 0, 0.56, (i - 1.5) * 0.25, g);
+  return g;
+}
+function buildJ3() {
+  const g = new THREE.Group();
+  mesh(new THREE.BoxGeometry(1.02, 0.1, 0.25), MAT.plastic, 0, 0.05, 0, g);
+  for (let i = 0; i < 4; i++) mesh(new THREE.BoxGeometry(0.06, 0.6, 0.06), MAT.gold, (i - 1.5) * 0.254, 0.3, 0, g);
+  return g;
+}
+
+/* =========================================================
+   7) TOMBOL, LED, RESISTOR
+   ========================================================= */
+const ledMats = [
+  // Standard (bukan Physical) agar tidak ditukar oleh lowerQuality — intensitasnya dianimasikan di loop
+  M({ color: 0x3fae66, emissive: 0x2fe06a, emissiveIntensity: 0, transparent: true, opacity: 0.92, roughness: 0.18 }),
+  M({ color: 0xcc4a40, emissive: 0xff2a1a, emissiveIntensity: 0, transparent: true, opacity: 0.92, roughness: 0.18 })
+];
+/* tutup tombol A24: tepi atas membulat, sedikit mengecil ke atas */
+const capGeo = lathe([[0, 0], [0.32, 0], [0.34, 0.03], [0.34, 0.6], [0.336, 0.66], [0.322, 0.7], [0.296, 0.728], [0.26, 0.74], [0, 0.742]], 36);
+function buildButtons() {
+  const g = new THREE.Group();
+  [[-0.7, MAT.amberCap], [0.7, MAT.creamCap]].forEach(([x, capMat]) => {
+    mesh(rbox(1.2, 0.35, 1.2, 0.04, 2), MAT.black, x, 0.175, 0, g);
+    mesh(rbox(1.14, 0.03, 1.14, 0.01, 1), MAT.steel, x, 0.36, 0, g);
+    [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]].forEach(([dx, dz]) => mesh(cyl(0.05, 0.03, 8), MAT.steel, x + dx, 0.385, dz, g, false));
+    mesh(cyl(0.17, 0.2, 16), MAT.black, x, 0.46, 0, g);
+    mesh(capGeo, capMat, x, 0.5, 0, g);
+  });
+  return g;
+}
+/* LED 3 mm: flens, badan, kubah — satu profil putar */
+const ledGeo = lathe([[0, 0], [0.17, 0], [0.172, 0.05], [0.15, 0.055], [0.15, 0.45], [0.146, 0.49], [0.132, 0.53], [0.106, 0.562], [0.07, 0.587], [0.035, 0.598], [0, 0.6]], 28);
+function buildLEDs() {
+  const g = new THREE.Group();
+  LED.forEach(([, z], i) => {
+    const lz = z - 1.85;
+    [-0.06, 0.06].forEach(dz => mesh(cyl(0.014, 0.76, 6), MAT.tin, 0, 0.38, lz + dz, g));
+    mesh(ledGeo, ledMats[i], 0, 0.745, lz, g);
+  });
+  return g;
+}
+/* resistor film karbon: badan "dog-bone" + gelang warna 330 Ω (oranye-oranye-cokelat-emas) */
+const resGeo = lathe([[0, -0.27], [0.06, -0.27], [0.085, -0.25], [0.095, -0.2], [0.092, -0.15], [0.08, -0.115], [0.077, -0.06], [0.077, 0.06], [0.08, 0.115], [0.092, 0.15], [0.095, 0.2], [0.085, 0.25], [0.06, 0.27], [0, 0.27]], 20);
+resGeo.rotateZ(Math.PI / 2);
+const bandMats = [M({ color: 0xd27a2c, roughness: 0.5 }), M({ color: 0x5e3419, roughness: 0.5 }), M({ color: 0xc4a046, metalness: 0.8, roughness: 0.35 })];
+function buildResistors() {
+  const g = new THREE.Group();
+  [-0.3, 0.25].forEach(z => {
+    mesh(resGeo, MAT.resistor, 0, 0.2, z, g);
+    [[-0.18, 0.098, 0], [-0.08, 0.08, 0], [0.0, 0.08, 1], [0.18, 0.098, 2]].forEach(([x, r, k]) => { const b = mesh(cyl(r, 0.035, 20), bandMats[k], x, 0.2, z, g, false); b.rotation.z = Math.PI / 2; });
+    [-0.38, 0.38].forEach(x => { mesh(cyl(0.012, 0.2, 6), MAT.tin, x, 0.1, z, g); const hz = mesh(cyl(0.012, 0.13, 6), MAT.tin, x * 0.83, 0.2, z, g); hz.rotation.z = Math.PI / 2; });
+  });
+  return g;
+}
+
+/* =========================================================
+   8) BLOK DAYA: regulator + 2 elco + terminal 12 V
+   ========================================================= */
+/* elco: sleeve PVC biru tua + garis minus (menghadap belakang/kamera bab 07), tutup aluminium bergores "K" */
+const elcoTex = canvasTex(512, 256, (c, w, h) => {
+  c.fillStyle = "#1d2a4c"; c.fillRect(0, 0, w, h);
+  c.fillStyle = "rgba(255,255,255,.05)"; c.fillRect(0, h * 0.06, w, 3);
+  c.fillStyle = "#b8bfcc"; c.fillRect(w * 0.41, 0, w * 0.18, h);
+  c.fillStyle = "#1d2a4c"; for (let i = 0; i < 6; i++) c.fillRect(w * 0.47, h * (0.1 + i * 0.15), w * 0.06, h * 0.035);
+  c.fillStyle = "#d9dde6"; c.font = "600 30px 'IBM Plex Mono', monospace"; c.textAlign = "center";
+  [[0.08, "470µF"], [0.94, "25V"]].forEach(([u, t]) => c.fillText(t, w * u, h * 0.5));
+  c.font = "500 22px 'IBM Plex Mono', monospace"; c.fillText("105°C", w * 0.25, h * 0.66); c.fillText("105°C", w * 0.75, h * 0.66);
+});
+const elcoTopTex = canvasTex(128, 128, (c, w, h) => {
+  c.fillStyle = "#c9ccd2"; c.fillRect(0, 0, w, h);
+  c.strokeStyle = "rgba(60,64,72,.75)"; c.lineWidth = 5; c.lineCap = "round";
+  c.beginPath(); c.moveTo(w * 0.42, h * 0.2); c.lineTo(w * 0.42, h * 0.8); c.moveTo(w * 0.42, h * 0.5); c.lineTo(w * 0.72, h * 0.22); c.moveTo(w * 0.5, h * 0.44); c.lineTo(w * 0.72, h * 0.78); c.stroke();
+});
+const elcoGeo = (() => {
+  const H = 0.72, pts = [[0, 0], [0.27, 0], [0.293, 0.012], [0.3, 0.04], [0.3, 0.09], [0.284, 0.105], [0.284, 0.145], [0.3, 0.16]];
+  for (let y = 0.22; y < 0.68; y += 0.06) pts.push([0.3, y]);
+  pts.push([0.3, 0.69], [0.293, 0.71], [0.275, 0.72]);
+  const geo = lathe(pts, 32), pos = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setY(i, pos.getY(i) / H);   // v linear terhadap tinggi → teks tidak melar
+  return geo;
+})();
+const elcoMat = M({ map: elcoTex, roughness: 0.38 }), elcoTopMat = M({ map: elcoTopTex, metalness: 0.85, roughness: 0.32 });
+const elcoTopGeo = new THREE.CircleGeometry(0.276, 32); elcoTopGeo.rotateX(-Math.PI / 2);
+function buildPower() {
+  const g = new THREE.Group(); const ox = -1.4; // relatif ke pusat (1.4, -2.25)
+  mesh(rbox(1.0, 0.45, 0.7, 0.03, 2), MAT.black, ox, 0.28, 0.05, g);
+  const reg = textPlane(0.9, 0.5, 256, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = "#9c9c9c"; c.font = "600 40px 'IBM Plex Mono', monospace"; c.textAlign = "center"; c.fillText("L7805", w / 2, h * 0.46); c.font = "500 26px 'IBM Plex Mono', monospace"; c.fillStyle = "#7d7d7d"; c.fillText("CV · 5V", w / 2, h * 0.8); });
+  reg.position.set(ox, 0.506, 0.05); g.add(reg);
+  mesh(rbox(1.0, 0.1, 0.55, 0.015, 1), MAT.steel, ox, 0.11, -0.55, g);
+  mesh(cyl(0.12, 0.122, 16), MAT.plastic, ox, 0.12, -0.6, g);
+  [-0.254, 0, 0.254].forEach(dx => { mesh(new THREE.BoxGeometry(0.06, 0.03, 0.45), MAT.tin, ox + dx, 0.12, 0.6, g); mesh(new THREE.BoxGeometry(0.06, 0.14, 0.03), MAT.tin, ox + dx, 0.06, 0.7, g); });
+  [[-2.4, 0], [-0.35, -0.05]].forEach(([x, z]) => {
+    mesh(elcoGeo, elcoMat, x, 0.02, z, g);
+    mesh(elcoTopGeo, elcoTopMat, x, 0.741, z, g, false);
+  });
+  mesh(rbox(0.8, 0.7, 1.0, 0.04), MAT.terminal, 2.35, 0.35, 0, g);
+  [-0.25, 0.25].forEach(dz => {
+    mesh(cyl(0.16, 0.05, 20), MAT.steel, 2.35, 0.71, dz, g);
+    mesh(new THREE.BoxGeometry(0.26, 0.02, 0.05), MAT.black, 2.35, 0.74, dz, g);
+    mesh(new THREE.BoxGeometry(0.02, 0.22, 0.22), MAT.plastic, 2.76, 0.3, dz, g);
+  });
+  return g;
+}
+
+/* =========================================================
+   9) TUTUP CASING + jendela + label
+   ========================================================= */
+function buildLid() {
+  const g = new THREE.Group();
+  const s = shapeRR(10, 7, 0.9);
+  // jendela diperpanjang ke depan (z −1.0 … 0.95) agar dinding depan tidak menutupi baris bawah OLED (SAT) saat dilihat miring
+  s.holes.push(shapeRR(2.58, 1.95, 0.1, OLED.x, 0.025, new THREE.Path()));
+  SW.forEach(([x, z]) => s.holes.push(circlePath(x, -z, 0.42)));
+  LED.forEach(([x, z]) => s.holes.push(circlePath(x, -z, 0.2)));
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.06, bevelSegments: 4, curveSegments: 16 });
+  geo.rotateX(-Math.PI / 2);
+  mesh(geo, MAT.housing, 0, 0.07, 0, g);
+  mesh(flatGeo(2.55, 1.9), glassMat, OLED.x, 0.22, -0.025, g, false);   // jendela akrilik: pantulan saja, layar tetap jernih
+  const lbl = textPlane(9.6, 6.6, 1024, (c, w, h) => {
+    c.clearRect(0, 0, w, h); const S = w / 9.6, X = x => (x + 4.8) * S, Y = z => (z + 3.3) * S;
+    c.fillStyle = "rgba(235,230,218,.86)";
+    c.font = "900 64px 'Big Shoulders Display', sans-serif"; c.fillText("GPS SPEEDO", X(-3.55), Y(-1.7));
+    c.font = "500 22px 'IBM Plex Mono', monospace"; c.fillStyle = "rgba(235,230,218,.6)";
+    c.fillText("km/j · sat · trip", X(-3.5), Y(-1.25));
+    c.fillText("A. ARDIAWAN", X(-3.5), Y(2.62));
+    c.fillStyle = "rgba(255,176,0,.9)"; c.fillRect(X(-3.55), Y(-1.05), 1.6 * S, 5);
+    c.fillStyle = "rgba(235,230,218,.7)"; c.font = "600 19px 'IBM Plex Mono', monospace"; c.textAlign = "center";
+    c.fillText("MODE", X(SW[0][0]), Y(SW[0][1] + 0.72)); c.fillText("RESET", X(SW[1][0]), Y(SW[1][1] + 0.72));
+    c.textAlign = "left"; c.font = "600 17px 'IBM Plex Mono', monospace";   // label di kanan LED: tidak tertutup kubah LED dari sudut mana pun
+    c.fillText("FIX", X(LED[0][0] + 0.27), Y(LED[0][1] + 0.07)); c.fillText("GPS", X(LED[1][0] + 0.27), Y(LED[1][1] + 0.07));
+    c.strokeStyle = "rgba(235,230,218,.35)"; c.lineWidth = 2; rrectPath(c, X(OLED.x - 1.46), Y(-1.15), 2.92 * S, 2.25 * S, 12); c.stroke();
+  }, { roughness: 0.7 });
+  lbl.position.set(0, 0.3015, 0); g.add(lbl);
+  return g;
+}
+/* baut kepala bulat (pan head) Phillips */
+const screwGeo = lathe([[0, 0], [0.2, 0], [0.202, 0.035], [0.19, 0.075], [0.16, 0.103], [0.1, 0.119], [0, 0.124]], 28);
+const screwMat = M({ color: 0xaeb3ba, metalness: 1, roughness: 0.3 });
+function buildScrew() {
+  const g = new THREE.Group();
+  mesh(screwGeo, screwMat, 0, 0, 0, g);
+  mesh(new THREE.BoxGeometry(0.24, 0.05, 0.045), MAT.port, 0, 0.1, 0, g, false);
+  mesh(new THREE.BoxGeometry(0.045, 0.05, 0.24), MAT.port, 0, 0.1, 0, g, false);
+  return g;
+}
+
+/* =========================================================
+   10) LAPTOP — layar menampilkan foto saya (lock screen / IDE + Serial Monitor)
+   ========================================================= */
+const LW = 1024, LH = 640;
+const lapTex = canvasTex(LW, LH, null);
+const lapMat = new THREE.MeshBasicMaterial({ map: lapTex, toneMapped: false, fog: false });   // layar memancarkan cahaya: tidak ikut kabut
+let serial = [];
+function nmeaCS(s) { let c = 0; for (let i = 0; i < s.length; i++) c ^= s.charCodeAt(i); return c.toString(16).toUpperCase().padStart(2, "0"); }
+function pushNMEA(spd, sat) {
+  const d = new Date(), p2 = n => String(n).padStart(2, "0");
+  const tm = p2(d.getUTCHours()) + p2(d.getUTCMinutes()) + p2(d.getUTCSeconds()) + ".00";
+  const dt = p2(d.getUTCDate()) + p2(d.getUTCMonth() + 1) + String(d.getUTCFullYear()).slice(2);
+  const rmc = `GPRMC,${tm},A,0749.215,S,11200.874,E,${(spd / 1.852).toFixed(2)},${(78 + Math.sin(d / 9e3) * 6).toFixed(1)},${dt},,,A`;
+  const gga = `GPGGA,${tm},0749.215,S,11200.874,E,1,${p2(sat)},0.9,67.2,M,,M,,`;
+  serial.push("$" + rmc + "*" + nmeaCS(rmc), "$" + gga + "*" + nmeaCS(gga));
+  if (serial.length > 24) serial = serial.slice(-24);
+}
+const CODE = [
+  [["#include ", "#c792ea"], ["<SoftwareSerial.h>", "#c3e88d"]],
+  [["#include ", "#c792ea"], ["<Wire.h>", "#c3e88d"]],
+  [["// GPS Speedometer — A. Ardiawan (ilustrasi)", "#6b7385"]],
+  [["SoftwareSerial ", "#ffcb6b"], ["gps(", "#e6e1d6"], ["3", "#f78c6c"], [", ", "#e6e1d6"], ["4", "#f78c6c"], [");  ", "#e6e1d6"], ["// RX, TX", "#6b7385"]],
+  [],
+  [["void ", "#c792ea"], ["setup", "#82aaff"], ["() {", "#e6e1d6"]],
+  [["  gps.", "#e6e1d6"], ["begin", "#82aaff"], ["(", "#e6e1d6"], ["9600", "#f78c6c"], [");", "#e6e1d6"]],
+  [["  oled.", "#e6e1d6"], ["begin", "#82aaff"], ["(", "#e6e1d6"], ["0x3C", "#f78c6c"], [");", "#e6e1d6"]],
+  [["  ", "#e6e1d6"], ["showBootPortrait", "#82aaff"], ["();  ", "#e6e1d6"], ["// potret saya :)", "#6b7385"]],
+  [["}", "#e6e1d6"]],
+  [],
+  [["void ", "#c792ea"], ["loop", "#82aaff"], ["() {", "#e6e1d6"]],
+  [["  ", "#e6e1d6"], ["if ", "#c792ea"], ["(", "#e6e1d6"], ["readNMEA", "#82aaff"], ["(gps, line)) {", "#e6e1d6"]],
+  [["    ", "#e6e1d6"], ["if ", "#c792ea"], ["(", "#e6e1d6"], ["parseRMC", "#82aaff"], ["(line, &kmh)) ", "#e6e1d6"], ["drawSpeed", "#82aaff"], ["(kmh);", "#e6e1d6"]],
+  [["    ", "#e6e1d6"], ["if ", "#c792ea"], ["(", "#e6e1d6"], ["parseGGA", "#82aaff"], ["(line, &sats)) ", "#e6e1d6"], ["drawSats", "#82aaff"], ["(sats);", "#e6e1d6"]],
+  [["  }", "#e6e1d6"]],
+  [["  ", "#e6e1d6"], ["readButtons", "#82aaff"], ["();  ", "#e6e1d6"], ["// MODE / RESET", "#6b7385"]],
+  [["  ", "#e6e1d6"], ["setLed", "#82aaff"], ["(fix ? GREEN : RED);", "#e6e1d6"]],
+  [["}", "#e6e1d6"]]
+];
+function drawPhotoCover(g, img, x, y, w, h) {
+  if (!img.complete || !img.naturalWidth) return;
+  const ir = img.naturalWidth / img.naturalHeight, r = w / h;
+  let sw = img.naturalWidth, sh = img.naturalHeight, sx = 0;
+  if (ir > r) { sw = sh * r; sx = (img.naturalWidth - sw) / 2; } else { sh = sw / r; }
+  g.drawImage(img, sx, 0, sw, sh, x, y, w, h);
+}
+function drawLaptop(mode, spd, sat) {
+  const g = lapTex.userData.g;
+  g.textAlign = "left";
+  if (mode === "lock") {
+    const gr = g.createLinearGradient(0, 0, LW, LH); gr.addColorStop(0, "#1f4a3e"); gr.addColorStop(1, "#0f2420");
+    g.fillStyle = gr; g.fillRect(0, 0, LW, LH);
+    g.strokeStyle = "rgba(255,255,255,.05)"; g.lineWidth = 1;
+    for (let x = 0; x < LW; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, LH); g.stroke(); }
+    for (let y = 0; y < LH; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(LW, y); g.stroke(); }
+    const d = new Date(), hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
+    g.fillStyle = "#f3efe6"; g.textAlign = "center";
+    g.font = "800 92px 'Big Shoulders Display', sans-serif"; g.fillText(hh + ":" + mm, LW / 2, 128);
+    g.save(); g.beginPath(); g.arc(LW / 2, 300, 118, 0, 7); g.clip();
+    g.fillStyle = "#e2dbcc"; g.fillRect(LW / 2 - 120, 180, 240, 240);
+    drawPhotoCover(g, photoImg, LW / 2 - 118, 182, 236, 264); g.restore();
+    g.strokeStyle = "#ffb000"; g.lineWidth = 6; g.beginPath(); g.arc(LW / 2, 300, 121, 0, 7); g.stroke();
+    g.font = "600 38px Inter, sans-serif"; g.fillStyle = "#f3efe6"; g.fillText("Ahmad Ardiawan", LW / 2, 474);
+    g.font = "500 20px 'IBM Plex Mono', monospace"; g.fillStyle = "rgba(243,239,230,.6)"; g.fillText("MEJA KERJA · GPS SPEEDO BUILD", LW / 2, 512);
+    g.fillStyle = "rgba(243,239,230,.12)"; rrectPath(g, LW / 2 - 150, 548, 300, 46, 23); g.fill();
+    g.fillStyle = "rgba(243,239,230,.7)"; g.font = "500 18px 'IBM Plex Mono', monospace"; g.fillText("scroll untuk merakit ↓", LW / 2, 578);
+    g.textAlign = "left";
+  } else {
+    g.fillStyle = "#0f1115"; g.fillRect(0, 0, LW, LH);
+    g.fillStyle = "#181b21"; g.fillRect(0, 0, LW, 36);
+    ["#ff5f57", "#febc2e", "#28c840"].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(20 + i * 20, 18, 6, 0, 7); g.fill(); });
+    g.fillStyle = "#9aa3b2"; g.font = "500 15px 'IBM Plex Mono', monospace"; g.fillText("speedo.ino — firmware GPS Speedometer", 90, 23);
+    g.font = "500 15.5px 'IBM Plex Mono', monospace";
+    CODE.forEach((line, i) => {
+      const y = 70 + i * 25.5; g.fillStyle = "#454c5a"; g.fillText(String(i + 1).padStart(2, " "), 14, y);
+      let x = 52; line.forEach(([t, c]) => { g.fillStyle = c; g.fillText(t, x, y); x += g.measureText(t).width; });
+    });
+    const px = 612; g.fillStyle = "#13161b"; g.fillRect(px, 36, LW - px, LH - 36);
+    g.fillStyle = "#232730"; g.fillRect(px, 36, 2, LH - 36);
+    g.save(); rrectPath(g, px + 20, 52, 96, 108, 12); g.clip(); g.fillStyle = "#e2dbcc"; g.fillRect(px + 20, 52, 96, 108); drawPhotoCover(g, photoImg, px + 20, 52, 96, 108); g.restore();
+    g.strokeStyle = "#ffb000"; g.lineWidth = 3; rrectPath(g, px + 20, 52, 96, 108, 12); g.stroke();
+    g.fillStyle = "#f2efe6"; g.font = "600 24px Inter, sans-serif"; g.fillText("Ahmad Ardiawan", px + 132, 88);
+    g.fillStyle = "#ffb000"; g.font = "500 14px 'IBM Plex Mono', monospace"; g.fillText("builder · firmware & PCB", px + 132, 114);
+    g.fillStyle = "#7f8898"; g.fillText("Kota Kediri, Jawa Timur", px + 132, 138);
+    g.fillStyle = "#7f8898"; g.font = "600 12.5px 'IBM Plex Mono', monospace"; g.fillText("SERIAL MONITOR · 9600 BAUD · DATA DEMO", px + 20, 196);
+    g.fillStyle = "#0b0d10"; g.fillRect(px + 16, 206, LW - px - 32, 340);
+    g.font = "500 11.5px 'IBM Plex Mono', monospace";
+    serial.slice(-19).forEach((s, i) => { g.fillStyle = s.startsWith("$GPRMC") ? "#8be9a9" : "#7fc8ff"; g.fillText(s.slice(0, 54), px + 24, 226 + i * 17.3); });
+    g.fillStyle = "#ffb000"; g.font = "700 22px 'IBM Plex Mono', monospace";
+    g.fillText(`SPD ${String(spd).padStart(3, " ")} km/j · SAT ${String(sat).padStart(2, "0")}`, px + 20, 584);
+    g.fillStyle = "#ffb000"; g.fillRect(0, LH - 26, LW, 26);
+    g.fillStyle = "#18181b"; g.font = "600 13px 'IBM Plex Mono', monospace"; g.fillText("✓ Upload selesai · ATmega328P · 16 MHz · tes pertama", 14, LH - 8);
+  }
+  lapTex.needsUpdate = true;
+}
+/* laptop 11–12 inci (cm): unibody aluminium berbevel, sumur keyboard cekung + tuts 3D,
+   touchpad kaca bercelah, engsel, port, kaki karet, bezel kaca hitam + lapisan pantulan di layar */
+const LAP = { W: 22, D: 15, LH: 14.4, tilt: 0.26 };
+function keyLayout() {
+  const R = [
+    { h: 0.62, k: ["esc", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "del", "⏻"].map(l => [l, 14.5 / 15]) },
+    { h: 1, k: [..."`1234567890-=".split("").map(l => [l, 1]), ["⌫", 1.5]] },
+    { h: 1, k: [["tab", 1.5], ..."QWERTYUIOP[]\\".split("").map(l => [l, 1])] },
+    { h: 1, k: [["caps", 1.75], ..."ASDFGHJKL;'".split("").map(l => [l, 1]), ["enter", 1.75]] },
+    { h: 1, k: [["shift", 2.25], ..."ZXCVBNM,./".split("").map(l => [l, 1]), ["shift", 2.25]] },
+    { h: 1, k: [["fn", 1], ["ctrl", 1], ["alt", 1.25], ["", 5.75], ["alt", 1.25], ["ctrl", 1.25], ["◀", 1], ["▲▼", 1], ["▶", 1]] }
+  ];
+  const out = []; let v = 0;
+  R.forEach(row => {
+    let u = 0;
+    row.k.forEach(([l, w]) => {
+      if (l === "▲▼") { out.push({ l: "▲", u: u + w / 2, v: v + 0.25, w, h: 0.5 }, { l: "▼", u: u + w / 2, v: v + 0.75, w, h: 0.5 }); }
+      else out.push({ l, u: u + w / 2, v: v + row.h / 2, w, h: row.h });
+      u += w;
+    });
+    v += row.h;
+  });
+  return { keys: out, U: 14.5, V: v };
+}
+function buildLaptop() {
+  const g = new THREE.Group();
+  const { W, D, LH, tilt } = LAP, BT = 0.1, BS = 0.09, FOOT = 0.1, DEPTH = 0.46, TOP = FOOT + DEPTH + 2 * BT;
+  const KB = { w: 19.6, h: 7.7, z: -2.55 }, TP = { w: 8.4, h: 4.6, z: 4.45 };
+  /* kaki karet + bayangan kontak */
+  [[-W / 2 + 1.6, -D / 2 + 1.3], [W / 2 - 1.6, -D / 2 + 1.3], [-W / 2 + 1.6, D / 2 - 1.3], [W / 2 - 1.6, D / 2 - 1.3]].forEach(([x, z]) => mesh(cyl(0.42, FOOT + 0.02, 18), MAT.rubber, x, FOOT / 2, z, g, false));
+  blob(W + 4.5, D + 5, g, 0.006, 0.95);
+  /* unibody: bentuk membulat dengan lubang sumur keyboard & touchpad (dinding lubang ikut berbevel) */
+  const s = shapeRR(W - 2 * BS, D - 2 * BS, 0.9);
+  s.holes.push(shapeRR(KB.w, KB.h, 0.32, 0, -KB.z, new THREE.Path()));
+  s.holes.push(shapeRR(TP.w, TP.h, 0.42, 0, -TP.z, new THREE.Path()));
+  const body = new THREE.ExtrudeGeometry(s, { depth: DEPTH, bevelEnabled: true, bevelThickness: BT, bevelSize: BS, bevelSegments: 4, curveSegments: 18 });
+  body.rotateX(-Math.PI / 2);
+  mesh(body, MAT.alu, 0, FOOT + BT, 0, g);
+  mesh(flatGeo(KB.w, KB.h), MAT.kbFloor, 0, TOP - 0.24, KB.z, g, false);
+  mesh(flatGeo(TP.w, TP.h), MAT.kbFloor, 0, TOP - 0.3, TP.z, g, false);
+  /* tuts 3D: satu geometri gabungan (1 draw call) */
+  const L = keyLayout(), p = 1.3, gap = 0.2, KH = 0.13, keyTop = TOP - 0.03;
+  const x0 = -L.U * p / 2, z0 = KB.z - L.V * p / 2, cache = new Map(), parts = [];
+  L.keys.forEach(k => {
+    const kw = k.w * p - gap, kd = k.h * p - gap, id = kw.toFixed(3) + "x" + kd.toFixed(3);
+    if (!cache.has(id)) cache.set(id, rbox(kw, KH, kd, 0.07, 2));
+    parts.push(cache.get(id).clone().translate(x0 + k.u * p, keyTop - KH / 2, z0 + k.v * p));
+  });
+  mesh(mergeGeometries(parts), MAT.key, 0, 0, 0, g);
+  /* legenda tuts di satu tekstur transparan tepat di atas permukaan tuts */
+  const LW2 = 2048, LH2 = Math.round(2048 * KB.h / KB.w), pxc = LW2 / KB.w;
+  const legTex = canvasTex(LW2, LH2, (c, w, h) => {
+    c.clearRect(0, 0, w, h); c.fillStyle = "rgba(236,236,236,.86)"; c.textAlign = "center"; c.textBaseline = "middle";
+    L.keys.forEach(k => {
+      if (!k.l) return;
+      const cx = (x0 + k.u * p + KB.w / 2) * pxc, cy = (z0 + k.v * p - KB.z + KB.h / 2) * pxc;
+      const big = k.l.length === 1 && k.h === 1;
+      c.font = big ? "500 34px Inter, sans-serif" : `500 ${k.h < 1 ? 19 : 22}px Inter, sans-serif`;
+      if (big || k.h < 1 || k.l.length <= 2 || /[◀▶▲▼⌫⏻]/.test(k.l)) c.fillText(k.l, cx, cy);
+      else { c.textAlign = "left"; c.fillText(k.l, cx - (k.w * p - gap) * pxc / 2 + 14, cy + (k.h * p - gap) * pxc / 2 - 22); c.textAlign = "center"; }
+    });
+  });
+  const leg = mesh(flatGeo(KB.w, KB.h), new THREE.MeshStandardMaterial({ map: legTex, transparent: true, roughness: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 0, keyTop + 0.004, KB.z, g, false);
+  leg.receiveShadow = true;
+  /* touchpad kaca, sedikit lebih rendah dari dek → celah tipis terlihat */
+  mesh(rbox(TP.w - 0.2, 0.1, TP.h - 0.2, 0.04, 2), MAT.touch, 0, TOP - 0.075, TP.z, g, false);
+  /* port: 2× USB-C + jack (kiri), USB-A (kanan), LED status depan */
+  [-4.4, -3.2].forEach(z => mesh(rbox(0.12, 0.22, 0.78, 0.1, 2), MAT.port, -W / 2 - 0.02, FOOT + 0.36, z, g, false));
+  { const j = cyl(0.13, 0.12, 16); j.rotateZ(Math.PI / 2); mesh(j, MAT.port, -W / 2 - 0.02, FOOT + 0.36, -1.9, g, false); }
+  mesh(new THREE.BoxGeometry(0.12, 0.2, 1.15), MAT.port, W / 2 + 0.02, FOOT + 0.37, -3.8, g, false);
+  mesh(new THREE.BoxGeometry(0.06, 0.06, 0.06), M({ color: 0x2f3a33, emissive: 0x7dffb0, emissiveIntensity: 0.6 }), 2.4, FOOT + 0.36, D / 2 + 0.07, g, false);
+  /* engsel */
+  const hz = -D / 2 + 0.45, hy = TOP - 0.05;
+  { const hg = cyl(0.3, W - 5.2, 28); hg.rotateZ(Math.PI / 2); mesh(hg, MAT.aluDark, 0, hy, hz, g); }
+  /* tutup layar */
+  const lid = new THREE.Group(); lid.position.set(0, hy, hz); lid.rotation.x = -tilt; g.add(lid);
+  const LT = 0.4, lgeo = new THREE.ExtrudeGeometry(shapeRR(W - 0.14, LH, 0.8), { depth: LT - 0.14, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.07, bevelSegments: 3, curveSegments: 18 });
+  lgeo.translate(0, LH / 2 + 0.2, -(LT - 0.07) + LT / 2);     // pusat ketebalan di sumbu engsel, muka depan z = +0.2
+  mesh(lgeo, MAT.alu, 0, 0, 0, lid);
+  const FZ = LT / 2, bez = new THREE.ShapeGeometry(shapeRR(W - 0.46, LH - 0.32, 0.66), 14);
+  /* lapisan depan diberi jarak 0.1–0.3 mm (tak terlihat) agar tidak z-fighting dari jauh */
+  bez.translate(0, LH / 2 + 0.2, FZ + 0.012); mesh(bez, MAT.bezel, 0, 0, 0, lid, false);
+  const SW = 20.2, SH = SW / 1.6, sy = 0.2 + 0.98 + SH / 2;
+  mesh(new THREE.PlaneGeometry(SW, SH), lapMat, 0, sy, FZ + 0.02, lid, false);
+  mesh(new THREE.PlaneGeometry(SW, SH), glassMat, 0, sy, FZ + 0.028, lid, false);
+  mesh(new THREE.CircleGeometry(0.11, 20), M({ color: 0x1c2535, roughness: 0.2, metalness: 0.4 }), 0, LH + 0.2 - 0.31, FZ + 0.024, lid, false);
+  mesh(new THREE.CircleGeometry(0.055, 16), M({ color: 0x050608, roughness: 0.05 }), 0, LH + 0.2 - 0.31, FZ + 0.026, lid, false);
+  return g;
+}
+
+/* =========================================================
+   11) POLAROID FOTO SAYA di atas meja
+   ========================================================= */
+function buildPolaroid() {
+  const g = new THREE.Group();
+  blob(5.2, 6.1, g, 0.004, 0.45);
+  mesh(rbox(4.4, 0.04, 5.3, 0.018), M({ color: 0xf7f5ef, roughness: 0.75 }), 0, 0.02, 0, g);
+  const ptex = new THREE.Texture(photoImg); ptex.colorSpace = THREE.SRGBColorSpace; ptex.anisotropy = maxAniso;
+  const setP = () => { ptex.needsUpdate = true; };
+  if (photoImg.complete && photoImg.naturalWidth) setP(); else photoImg.addEventListener("load", setP);
+  mesh(flatGeo(3.9, 4.37), M({ map: ptex, roughness: 0.35 }), 0, 0.0415, -0.215, g, false);
+  const cap = textPlane(3.9, 0.55, 512, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = "#2b2b2b"; c.font = "italic 600 40px Georgia, serif"; c.fillText("si perakit — Kediri", 14, 48); });
+  cap.position.set(0, 0.0418, 2.3); g.add(cap);
+  const tape = mesh(flatGeo(1.7, 0.55), new THREE.MeshStandardMaterial({ color: 0xf0e3b8, transparent: true, opacity: 0.72, roughness: 0.9 }), 0.2, 0.046, -2.62, g, false);
+  tape.rotation.y = 0.12;
+  return g;
+}
+
+/* =========================================================
+   SUSUN SEMUA KOMPONEN (posisi di meja → posisi rakit)
+   enter = indeks bab saat komponen sudah terpasang
+   ========================================================= */
+part("tray", "tray", buildTray(), { to: [0, 0, 0], from: [12.8, 0, 0.6, -0.35], enter: 1.85, lift: 3.4 });
+part("pcb", "pcb", buildPCB(), { to: [0, 0.65, 0], from: [-12.2, 0, 2.8, 0.12], enter: 2.05, lift: 3.2 });
+part("mcu", "mcu", buildMCU(), { to: [U1.x, PCB_TOP, U1.z], from: [-5.6, 0.2, 7.6, 0.3], enter: 3.0 });
+part("xtal", "xtal", buildXtal(), { to: [-1.7, PCB_TOP, -0.55], from: [-2.3, 0.12, 8.4, -0.2], enter: 3.08 });
+part("gps", "gps", buildGPS(), { to: [-7.6, 0, -1.2], from: [2.6, 0, 7.9, 0.35], enter: 4.0, lift: 3 });
+part("j1", "j1", buildJ1(), { to: [J1.x, PCB_TOP, J1.z], from: [0.0, 0.0, 9.0, 0.5], enter: 4.08 });
+part("oled", "oled", buildOLED(), { to: [OLED.x, PCB_TOP, OLED.z], from: [7.2, 0, 7.9, -0.25], enter: 5.0 });
+part("j3", "j3", buildJ3(), { to: [J3.x, PCB_TOP, J3.z], from: [5.0, 0, 9.2, 0.2], enter: 5.08 });
+part("btns", "btns", buildButtons(), { to: [2.0, PCB_TOP, 2.1], from: [10.4, 0, 7.6, 0.2], enter: 6.0 });
+part("leds", "leds", buildLEDs(), { to: [3.75, PCB_TOP, 1.85], from: [12.6, 0.0, 8.2, 0.3], enter: 6.06 });
+part("res", "res", buildResistors(), { to: [-0.9, PCB_TOP, 2.05], from: [14.2, 0.0, 7.4, -0.4], enter: 6.1 });
+part("power", "power", buildPower(), { to: [1.4, PCB_TOP, -2.25], from: [-10.6, 0.0, 8.3, 0.15], enter: 7.0 });
+part("lid", "lid", buildLid(), { to: [0, 1.6, 0], from: [12.6, 0, -6.6, 0.25], enter: 10.0, lift: 4.6 });
+[[4.15, 2.65], [-4.15, 2.65], [4.15, -2.65], [-4.15, -2.65]].forEach(([x, z], i) =>
+  part("screw" + i, "screw", buildScrew(), { to: [x, 1.9, z], from: [16.2, 0, 4.8 + i * 0.8], enter: 10.02 + i * 0.03, lift: 3, spin: 9 }));
+
+/* laptop di belakang-kiri: terlihat utuh di bab 08 (firmware), tidak menutupi close-up rakitan */
+const laptop = mergeStatic(buildLaptop()); laptop.position.set(-17, 0, -13.5); laptop.rotation.y = 0.55; scene.add(laptop);
+laptop.traverse(o => { if (o.isMesh) { o.userData.pid = "laptop"; o.userData.lap = true; pickables.push(o); } });
+let extDirty = 0;   // dipasang dari luar loop (mis. tekstur font selesai) → paksa satu render + bayangan
+const polaroid = mergeStatic(buildPolaroid()); polaroid.position.set(4.2, 0, -9.4); polaroid.rotation.y = 0.16; scene.add(polaroid);
+polaroid.traverse(o => { if (o.isMesh) { o.userData.pid = "polaroid"; pickables.push(o); } });
+
+/* =========================================================
+   KABEL (TubeGeometry; digambar progresif dengan drawRange)
+   ========================================================= */
+const GPS_P = { x: -7.6, z: -1.2 };
+const WIRE_PATHS = [];
+for (let i = 0; i < 4; i++) {          // GPS: VCC, GND, TX, RX
+  const z0 = GPS_P.z + (i - 1.5) * 0.254, [jx, jz] = J1p(i), gz = -1.5 + (i - 1.5) * 0.065;
+  WIRE_PATHS.push({ r: 0.045, pts: [V(GPS_P.x + 1.1, 0.58, z0), V(GPS_P.x + 1.45, 0.95, z0), V(-5.95, 0.72, gz), V(-5.0, 1.0, gz), V(-4.45, 1.38, lerp(gz, jz, 0.6)), V(jx, 1.42, jz)] });
+}
+for (let i = 0; i < 4; i++) {          // OLED: GND, VCC, SCL, SDA
+  const [hx, hz] = J3p(i), ox = OLED.x + (i - 1.5) * 0.254, oz = OLED.z - 1.25;
+  WIRE_PATHS.push({ r: 0.034, pts: [V(hx, 1.42, hz), V(hx + 0.12, 1.5, hz - 0.12), V(lerp(hx, ox, 0.5), 1.55, -1.5 - i * 0.025), V(ox - 0.1, 1.56, oz - 0.04), V(ox, 1.57, oz)] });
+}
+[[-2.5, 0], [-2.0, 1]].forEach(([tz, k]) => {   // aki + / −
+  const off = k ? 0.16 : -0.16;
+  WIRE_PATHS.push({ r: 0.06, pts: [V(15.5, 0.07, -4.2 + off), V(11.5, 0.07, -3.6 + off), V(7.6, 0.08, -3.0 + off * 0.6), V(5.9, 0.32, -2.45 + off * 0.4), V(5.0, 1.0, -2.25 + off * 0.45), V(4.45, 1.12, tz), V(4.13, 1.12, tz)] });
+});
+const wires = WIRE_PATHS.map((w, i) => {
+  const curve = new THREE.CatmullRomCurve3(w.pts, false, "catmullrom", 0.35);
+  const geo = new THREE.TubeGeometry(curve, 96, w.r, 10, false);
+  const col = new THREE.Color(APP.WIRES[i].c);
+  const mat = M({ color: col, roughness: 0.45, emissive: col.clone(), emissiveIntensity: 0, transparent: true, opacity: 1 });
+  const m = mesh(geo, mat, 0, 0, 0, rig);
+  m.userData.wire = i; m.visible = false;
+  return { m, geo, total: geo.index.count, mat, t: 0 };
+});
+
+/* =========================================================
+   KAMERA: keyframe per bab
+   ========================================================= */
+const K = [
+  [[0.5, 30, 27], [-1.4, 0, 1.0]],         // 0 cover
+  [[1.5, 29, 24], [1.5, 0, 2.6]],          // 1 BOM
+  [[8, 12.5, 13], [0, 0.6, 0.4]],          // 2 casing + PCB
+  [[-3.8, 6.4, 7.0], [-1.7, 0.9, 0.2]],    // 3 MCU
+  [[-11.5, 8.5, 8.0], [-5.4, 0.6, -0.9]],  // 4 GPS
+  [[5.8, 8.2, 7.2], [2.0, 1.3, -0.3]],     // 5 OLED
+  [[6.8, 8.4, 10.4], [2.3, 1.0, 1.4]],     // 6 tombol
+  [[6.8, 7.6, -6.2], [1.2, 0.9, -2.0]],    // 7 daya (dari belakang)
+  [[-2.6, 14.5, 10.5], [-1.8, 0.6, -0.6]], // 8 kabel
+  [[15.9, 10.0, 27.5], [-19.4, 0.6, -26.4]], // 9 firmware: rig di depan, layar laptop utuh di belakangnya (desktop & mobile)
+  [[7.2, 10.5, 11.5], [0, 1.2, 0]],        // 10 tutup
+  [[3.1, 15.0, 21.7], [-0.4, -2.9, -3.9]]  // 11 jadi: seluruh rakitan tetap di area aman walau berputar ±0.38 rad
+].map(([p, t]) => ({ p: V(...p), t: V(...t) }));
+const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3(), tmpA = new THREE.Vector3();
+let distScale = 1;
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.fov = camera.aspect < 0.8 ? 40 : camera.aspect < 1.25 ? 36 : 32;
+  distScale = camera.aspect < 0.8 ? 1.55 : camera.aspect < 1.25 ? 1.2 : 1;
+  scene.fog.near = 75 * distScale; scene.fog.far = 160 * distScale;   // kamera mundur di layar tegak → kabut ikut mundur
+  if (MOBILE()) camera.setViewOffset(w, h, 0, h * 0.2, w, h);
+  else camera.setViewOffset(w, h, -w * 0.19, 0, w, h);
+  camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize); resize();
+
+/* =========================================================
+   INTERAKSI: hover / klik / drag
+   ========================================================= */
+const tip = document.getElementById("tip");
+const ray = new THREE.Raycaster();
+const ptr = new THREE.Vector2(), mouse = { x: 0, y: 0, cx: 0, cy: 0, in: false };
+let hoverPid = null, hoverWire = -1, dragging = false, dragX = 0, downX = 0, downY = 0, dragRot = 0, userDragged = false;
+addEventListener("pointermove", e => { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1; });
+canvas.addEventListener("pointermove", e => {
+  ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  mouse.cx = e.clientX; mouse.cy = e.clientY; mouse.in = true;
+  if (dragging) { dragRot += (e.clientX - dragX) * 0.009; dragX = e.clientX; userDragged = true; }
+});
+canvas.addEventListener("pointerdown", e => {
+  downX = e.clientX; downY = e.clientY;
+  if (APP.p > 10.5) { dragging = true; dragX = e.clientX; if (e.pointerType === "mouse") canvas.setPointerCapture(e.pointerId); }
+});
+canvas.addEventListener("pointerup", e => {
+  dragging = false;
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) < 6) {
+    if (hoverWire >= 0) APP.openWire(hoverWire);
+    else if (hoverPid) APP.openSheet(hoverPid);
+  }
+});
+canvas.addEventListener("pointerleave", () => { mouse.in = false; dragging = false; });
+canvas.addEventListener("pointercancel", () => { dragging = false; });
+
+function updateHover() {
+  hoverPid = null; hoverWire = -1;
+  if (!mouse.in || dragging) { tip.classList.remove("show"); canvas.style.cursor = ""; return; }
+  ray.setFromCamera(ptr, camera);
+  const targets = pickables.concat(wires.filter(w => w.t > 0.95).map(w => w.m));
+  const hits = ray.intersectObjects(targets, false);
+  for (const h of hits) {
+    const o = h.object;
+    if (o.userData.wire !== undefined) { hoverWire = o.userData.wire; break; }
+    if (o.userData.pid) { hoverPid = o.userData.pid; break; }
+  }
+  if (hoverWire >= 0 || hoverPid) {
+    const name = hoverWire >= 0 ? APP.WIRES[hoverWire].n : APP.INFO[hoverPid].n;
+    tip.innerHTML = "<b>" + name + "</b><br>" + (hoverWire >= 0 ? "klik untuk jalur" : "klik untuk spesifikasi");
+    tip.style.transform = `translate(${mouse.cx + 16}px, ${mouse.cy + 16}px)`;
+    tip.classList.add("show"); canvas.style.cursor = "pointer";
+  } else { tip.classList.remove("show"); canvas.style.cursor = ""; }
+}
+
+/* =========================================================
+   OLED: boot (potret muncul baris demi baris) → mode jalan
+   ========================================================= */
+function drawOLED(mode, bt, spd, sat, time) {
+  og.fillStyle = "#000"; og.fillRect(0, 0, OW, OH);
+  if (mode !== "off") {
+    og.fillStyle = "#fff"; og.strokeStyle = "#fff"; og.textAlign = "left";
+    if (mode === "boot") {
+      const rows = Math.min(64, Math.floor(bt * 52));
+      if (portraitImg.complete && rows > 0) og.drawImage(portraitImg, 0, 0, 64, rows, 0, 0, 64, rows);
+      og.font = "bold 11px 'IBM Plex Mono', monospace";
+      ["HALO,", "SAYA", "WAWAN"].forEach((s, i) => { const st = 0.55 + i * 0.42; if (bt > st) og.fillText(s.slice(0, Math.min(s.length, Math.floor((bt - st) * 14))), 70, 14 + i * 13); });
+      const pr = clamp((bt - 1.3) / 1.5); og.lineWidth = 1; og.strokeRect(70.5, 51.5, 54, 8); og.fillRect(72, 53, Math.round(51 * pr), 5);
+    } else {
+      if (portraitImg.complete) og.drawImage(portraitImg, 0, 0);
+      og.font = "bold 8px 'IBM Plex Mono', monospace"; og.fillText("SPD", 69, 9);
+      og.textAlign = "right"; og.font = "800 40px 'Big Shoulders Display', sans-serif"; og.fillText(String(spd), 127, 44);
+      og.font = "bold 8px 'IBM Plex Mono', monospace"; og.fillText("KM/J", 127, 53);
+      og.textAlign = "left"; og.fillText("SAT " + String(sat).padStart(2, "0"), 69, 63);
+      if (Math.floor(time * 2) % 2 === 0) og.fillRect(122, 57, 5, 5);
+    }
+    const id = og.getImageData(0, 0, OW, OH), d = id.data;
+    for (let i = 0; i < d.length; i += 4) { const on = d[i] + d[i + 1] + d[i + 2] > 330; d[i] = on ? 205 : 0; d[i + 1] = on ? 244 : 0; d[i + 2] = on ? 255 : 0; d[i + 3] = 255; }
+    og.putImageData(id, 0, 0);
+  }
+  oledTex.needsUpdate = true;
+}
+
+/* =========================================================
+   KUALITAS OTOMATIS: GPU lemah -> bayangan real-time dimatikan (blob kontak tetap),
+   material Physical diganti Standard, lalu resolusi boleh naik lagi
+   ========================================================= */
+const LAMB = { kd: 0.5, ks: 0.026 };   // dikalibrasi dari sampel piksel versi Standard (PCB, IC, tombol)
+function lambertOf(m) {
+  const L = new THREE.MeshLambertMaterial({
+    color: m.color, map: m.map, transparent: m.transparent, opacity: m.opacity, side: m.side, depthWrite: m.depthWrite,
+    alphaTest: m.alphaTest, fog: m.fog, toneMapped: m.toneMapped
+  });
+  /* perkiraan cahaya HDRI tanpa sampling env map:
+     difus = warna (× tekstur) × kd lewat emissive; kilap lembut = abu-abu konstan (makin kecil bila kasar), tidak ikut tekstur */
+  L.emissive.copy(m.color).multiplyScalar(LAMB.kd).add(m.emissive.clone().multiplyScalar(m.emissiveIntensity));
+  if (m.map) L.emissiveMap = m.map;
+  L.userData.spec = LAMB.ks * (1 - m.roughness * 0.6);
+  L.onBeforeCompile = lamSpec;
+  return L;
+}
+function lamSpec(s, r) {   // satu fungsi bersama → satu program per varian; nilai per material lewat uniform
+  s.uniforms.uSpec = { value: this.userData.spec };
+  s.fragmentShader = "uniform float uSpec;\n" + s.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight += uSpec * vec3(1.0, 0.93, 0.82);\n#include <opaque_fragment>");
+}
+function lowerQuality() {
+  sun.castShadow = false;
+  const cache = new Map();
+  scene.traverse(o => {
+    if (!o.isMesh || !o.material || !o.material.isMeshPhysicalMaterial) return;
+    let m2 = cache.get(o.material);
+    if (!m2) { m2 = new THREE.MeshStandardMaterial().copy(o.material); cache.set(o.material, m2); }   // copy: blending/transparan/peta ikut
+    o.material = m2;
+  });
+  /* PCB & papan modul memakai array material: tukar per elemen */
+  scene.traverse(o => {
+    if (!o.isMesh || !Array.isArray(o.material)) return;
+    o.material = o.material.map(m => { if (!m.isMeshPhysicalMaterial) return m; let m2 = cache.get(m); if (!m2) { m2 = new THREE.MeshStandardMaterial().copy(m); cache.set(m, m2); } return m2; });
+  });
+  /* detail mikro (bump/roughness map) hampir tak terlihat tanpa bayangan tajam, tetapi mahal per piksel.
+     Diubah di tempat agar material yang dianimasikan loop (LED, kabel) tetap terhubung. */
+  scene.traverse(o => {
+    if (!o.isMesh) return;
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+      if (m && m.isMeshStandardMaterial && (m.bumpMap || m.roughnessMap)) { m.bumpMap = null; m.roughnessMap = null; m.needsUpdate = true; }
+    });
+  });
+  /* plastik/PCB/label rakitan (area layar terluas di close-up) → Lambert: tanpa sampling env map per piksel.
+     Cahaya lingkungan didekati konstanta (dikalibrasi terhadap versi Standard). Logam, permukaan mengilap,
+     laptop, dan material yang dianimasikan tetap Standard. */
+  const ANIM = new Set([...ledMats, gpsLedMat, ...wires.map(w => w.mat)]), lam = new Map();
+  scene.traverse(o => {
+    if (!o.isMesh || o.userData.lap) return;
+    const conv = m => {
+      if (!m || !m.isMeshStandardMaterial || ANIM.has(m) || m.userData.keepStd || m.metalness >= 0.5 || m.roughness < 0.3 || m.blending !== THREE.NormalBlending) return m;
+      if (!lam.has(m)) lam.set(m, lambertOf(m));
+      return lam.get(m);
+    };
+    o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material);
+  });
+  matMesh.material = matBasic;               // alas: warna matang, tanpa pencahayaan per piksel
+  fill.visible = false; hemi.intensity = 0.4; // satu lampu arah lebih sedikit; hemisfer mengganti cahaya isinya
+  renderer.shadowMap.needsUpdate = true;
+  APP.quality = "ringan";
+}
+APP.quality = "penuh";
+/* kompilasi shader tanpa memblokir halaman (KHR_parallel_shader_compile); selama itu render dijeda */
+let compiling = false;
+function compileThen(fn) {
+  compiling = true;
+  const done = () => { compiling = false; extDirty = 1; if (fn) fn(); };
+  if (!renderer.extensions.has("KHR_parallel_shader_compile")) {   // tanpa ekstensi: kompilasi biasa, satu frame kemudian
+    requestAnimationFrame(() => { try { renderer.compile(scene, camera); } catch (e) {} done(); });
+    return;
+  }
+  try { renderer.compileAsync(scene, camera).then(done, done); } catch (e) { done(); }
+}
+APP._project = (x, y, z) => { const v = V(x, y, z).project(camera); return [Math.round((v.x + 1) / 2 * innerWidth), Math.round((1 - v.y) / 2 * innerHeight)]; };   // alat bantu tata letak
+APP._bench = (n = 12) => {   // alat ukur: rata-rata ms per render (sinkron via readPixels)
+  const gl = renderer.getContext(), px = new Uint8Array(4), t0 = performance.now();
+  for (let i = 0; i < n; i++) { renderer.render(scene, camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+  return Math.round((performance.now() - t0) / n * 10) / 10;
+};
+APP._lower = () => { if (tier === 2) { tier = 1; lowerQuality(); } };
+APP._info = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, programs: renderer.info.programs.length, dpr });
+const LOCK_Q = /[?&]q=penuh\b/.test(location.search);   // ?q=penuh → kunci kualitas penuh (untuk uji visual)
+
+/* =========================================================
+   LOOP RENDER
+   ========================================================= */
+const clock = new THREE.Clock();
+let tier = 2, fpsWarm = 2, frameN = 0, oledWasOn = true, lastCam = new THREE.Vector3(1e9, 0, 0), lastTgt = new THREE.Vector3(), fpsT = 0, fpsN = 0, settle = 0;
+let pS = APP.p, powered = false, bootT0 = 0, lastReboot = APP.reboot, oledAcc = 1, lapAcc = 1, serialAcc = 0, lapMode = "", peekS = 0, rigRot = 0, first = true, hoverAcc = 0;
+const BOOT = { n: 0, t: 0, done: false };
+let lowStreak = 0;
+const speedAt = t => Math.max(0, Math.round(48 + 22 * Math.sin(t * 0.33) + 9 * Math.sin(t * 1.17 + 1)));
+const satAt = t => 9 + Math.round(Math.sin(t * 0.21) * 2);
+
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), 0.5), time = clock.elapsedTime;
+  if (compiling) return;
+  if (!first && BOOT.done && (!APP.stageVisible || document.hidden)) return;
+  const reduced = APP.reduced;
+  let texDirty = false;
+  pS = reduced ? APP.p : damp(pS, APP.p, 5.5, dt);
+  if (Math.abs(pS - APP.p) < 0.0005) pS = APP.p;
+  APP.pS = pS;
+
+  const prevP = pS === APP.p;
+  let objMoving = !prevP || first;
+  /* komponen terbang dari meja ke posisi rakit */
+  for (const P of partList) {
+    let t = clamp((pS - (P.enter - 0.75)) / 0.65);
+    t = reduced ? (t > 0.5 ? 1 : 0) : easeIO(t);
+    P.t = t;
+    const hvT = (hoverPid === P.pid || APP.focus === P.pid) ? 1 : 0;
+    if (Math.abs(P.hov - hvT) > 0.002) objMoving = true; else P.hov = hvT;
+    P.hov = damp(P.hov, hvT, 9, dt);
+    P.g.position.lerpVectors(P.from, P.to, t);
+    P.g.position.y += Math.sin(Math.PI * t) * P.lift + P.hov * 0.32;
+    P.g.rotation.set(0, lerp(P.fromR, P.toR, t) + P.spin * t, Math.sin(Math.PI * t) * 0.2);
+    const bl = P.g.userData.blob; if (bl) bl.material.opacity = bl.userData.baseOp * (1 - Math.sin(Math.PI * t));
+  }
+  /* intip isi: tutup & baut terangkat */
+  const peekT = APP.peek && pS > 10.5 ? 1 : 0;
+  if (Math.abs(peekS - peekT) > 0.001) objMoving = true; else peekS = peekT;
+  peekS = damp(peekS, peekT, 5, dt);
+  if (peekS > 0.001) for (const P of partList) {
+    if (P.pid !== "lid" && P.pid !== "screw") continue;
+    P.g.position.y += peekS * 2.4;
+    if (P.pid === "lid") { P.g.rotation.x = -peekS * 0.5; P.g.position.z -= peekS * 2.2; }
+  }
+
+  /* kabel tergambar progresif di bab 07 */
+  wires.forEach((w, i) => {
+    let t = clamp((pS - (7.3 + i * 0.055)) / 0.45); if (reduced) t = t > 0.5 ? 1 : 0;
+    w.t = t; w.m.visible = t > 0.002;
+    w.geo.setDrawRange(0, Math.floor(w.total * t / 48) * 48);
+    const sel = APP.selWire, hot = sel === i || hoverWire === i;
+    w.mat.emissiveIntensity = damp(w.mat.emissiveIntensity, hot ? 0.55 + 0.25 * Math.sin(time * 6) : 0, 10, dt);
+    w.mat.opacity = damp(w.mat.opacity, sel >= 0 && sel !== i ? 0.22 : 1, 8, dt);
+  });
+  glowMat.opacity = clamp((pS - 7.35) / 0.6) * (0.55 + 0.3 * Math.sin(time * 2.4)) * (1 - clamp((pS - 10.1) / 0.6) * 0.6);
+
+  /* daya: OLED boot dengan potret, LED, modul GPS */
+  const benchTest = pS >= 4.55 && pS < 5.6;       // uji layar via USB di bab 04
+  const nowPowered = pS >= 8.6 || benchTest;
+  if (nowPowered && !powered) bootT0 = time;
+  powered = nowPowered;
+  if (APP.reboot !== lastReboot) { lastReboot = APP.reboot; if (powered) bootT0 = time; }
+  const bt = time - bootT0, riding = pS > 10.6;
+  const spd = riding ? speedAt(time) : 0, sat = satAt(time);
+  oledAcc += dt;
+  if (oledAcc > 1 / 15) { oledAcc = 0; if (powered || oledWasOn) { drawOLED(!powered ? "off" : bt < 3.1 ? "boot" : "run", bt, spd, sat, time); texDirty = true; } oledWasOn = powered; }
+  const searching = powered && bt < 2.4;
+  ledMats[0].emissiveIntensity = powered && !searching ? 2.2 : 0;
+  ledMats[1].emissiveIntensity = searching ? (Math.floor(time * 4) % 2 ? 2.4 : 0.2) : 0;
+  gpsLedMat.emissiveIntensity = powered && !searching ? (time % 1 < 0.12 ? 3 : 0) : 0;
+
+  /* layar laptop */
+  serialAcc += dt; if (serialAcc > 0.5) { serialAcc = 0; if (pS > 8.4) pushNMEA(spd, sat); }
+  lapAcc += dt;
+  const lm = pS >= 8.5 ? "ide" : "lock";
+  if (lm !== lapMode || (lapAcc > 0.5 && pS > 8.4 && pS < 10.6) || (lapAcc > 20 && pS < 1.6)) { lapAcc = 0; lapMode = lm; drawLaptop(lm, spd, sat); texDirty = true; }
+
+  /* rig berputar di bab terakhir (drag / auto) */
+  const rigT = pS > 10.6 ? dragRot + (userDragged || reduced ? 0 : Math.sin(time * 0.3) * 0.38) : 0;
+  if (pS <= 10.6) dragRot = damp(dragRot, 0, 3, dt);
+  if (Math.abs(rigRot - rigT) > 0.0005) objMoving = true; else rigRot = rigT;
+  rigRot = damp(rigRot, rigT, 4, dt); rig.rotation.y = rigRot;
+
+  /* kamera */
+  if (pS >= K.length - 1) { camPos.copy(K[K.length - 1].p); camTgt.copy(K[K.length - 1].t); }
+  else {
+    const i = Math.floor(pS), f = easeIO(clamp(pS - i));
+    camPos.lerpVectors(K[i].p, K[i + 1].p, f); camTgt.lerpVectors(K[i].t, K[i + 1].t, f);
+  }
+  tmpA.subVectors(camPos, camTgt).multiplyScalar(distScale); camPos.copy(camTgt).add(tmpA);
+  if (!reduced) { camPos.x += mouse.x * 0.7; camPos.y += -mouse.y * 0.45; }
+  camera.position.copy(camPos); camera.lookAt(camTgt);
+
+  hoverAcc += dt; if (hoverAcc > 1 / 30) { hoverAcc = 0; updateHover(); }
+
+  /* render hanya bila ada yang berubah; bayangan hanya saat objek bergerak */
+  const camMoving = lastCam.distanceToSquared(camPos) > 1e-8 || lastTgt.distanceToSquared(camTgt) > 1e-8;
+  const glowOn = glowMat.opacity > 0.001 || wires.some(w => w.mat.emissiveIntensity > 0.01);
+  const ledOn = powered;
+  if (extDirty) { extDirty = 0; objMoving = true; }
+  if (objMoving) settle = 3;
+  if (!(objMoving || camMoving || texDirty || glowOn || ledOn || settle > 0 || first || !BOOT.done)) return;
+  if (settle > 0) settle--;
+  renderer.shadowMap.needsUpdate = first || (!BOOT.done && BOOT.n % 2 === 0) || (objMoving ? (frameN++ % 2 === 0) : settle === 1);   // uji awal ikut menghitung biaya bayangan
+  lastCam.copy(camPos); lastTgt.copy(camTgt);
+  renderer.render(scene, camera);
+
+  if (first) first = false;
+
+  /* uji singkat saat loader masih tampil: ~20 frame dipaksa render, lalu tentukan tier SEBELUM halaman terlihat */
+  if (!BOOT.done) {
+    BOOT.n++;
+    if (BOOT.n > 3) BOOT.t += dt;              // 3 frame pertama: unggah tekstur & peta bayangan, diabaikan
+    if (BOOT.n >= 24 || BOOT.t > 1.4) {
+      BOOT.done = true;
+      const ms = BOOT.t / Math.max(1, BOOT.n - 3) * 1000;
+      APP.bootMs = Math.round(ms);
+      const slow = !LOCK_Q && tier === 2 && ms > 26;    // < ~38 fps di kualitas penuh
+      if (slow) { tier = 1; lowerQuality(); if (ms > 45) { dpr = Math.min(dpr, 1.0); renderer.setPixelRatio(dpr); resize(); } }
+      fpsN = 0; fpsT = 0; fpsWarm = 1;
+      if (slow) compileThen(revealStage); else revealStage();
+    }
+    return;
+  }
+
+  /* resolusi adaptif: turunkan pixel ratio bila fps rendah, naikkan bila longgar */
+  /* jeda sesaat (pindah tab, screenshot, GC) bukan ukuran kecepatan GPU: jendela ukur diulang */
+  if (dt > 0.25) { fpsN = 0; fpsT = 0; return; }
+  fpsN++; fpsT += dt;
+  if (fpsT > 1.5) {
+    const fps = fpsN / fpsT; fpsN = 0; fpsT = 0;
+    if (fpsWarm > 0) fpsWarm--;               // abaikan jendela awal
+    else if (!LOCK_Q) {
+      const prev = dpr, lo = tier === 2 ? 38 : 28, hi = tier === 2 ? 56 : 48;
+      lowStreak = fps < lo ? lowStreak + 1 : 0;
+      if (lowStreak >= 2) {                     // turun hanya bila lambat dua jendela berturut-turut (±3 detik)
+        lowStreak = 0;
+        if (tier === 2 && dpr <= 1.0) {
+          tier = 1; lowerQuality(); dpr = Math.min(DPR_MAX, 1.25); fpsWarm = 1;
+          renderer.setPixelRatio(dpr); resize();
+          compileThen();                        // shader baru dikompilasi paralel: tanpa jeda panjang di main thread
+          return;
+        }
+        dpr = Math.max(0.75, dpr - 0.25);
+      } else if (fps > hi) dpr = Math.min(DPR_MAX, dpr + 0.125);
+      if (dpr !== prev) { renderer.setPixelRatio(dpr); resize(); }
+    }
+  }
+}
+document.addEventListener("visibilitychange", () => { fpsN = 0; fpsT = 0; lowStreak = 0; });
+function revealStage() {
+  APP.glReady = true; html.classList.remove("no-gl"); setTimeout(APP.hideLoader, 150);
+}
+
+/* gambar ulang tekstur yang memakai font setelah font termuat */
+const fontsReady = document.fonts ? Promise.all([
+  document.fonts.load("800 40px 'Big Shoulders Display'"), document.fonts.load("900 64px 'Big Shoulders Display'"),
+  document.fonts.load("600 16px 'IBM Plex Mono'"), document.fonts.load("bold 11px 'IBM Plex Mono'"), document.fonts.load("600 24px Inter"), document.fonts.load("500 34px Inter")
+]).catch(() => {}) : Promise.resolve();
+fontsReady.then(() => {
+  redraw(pcbTex); redraw(matTex); redraw(elcoTex);
+  const seen = new Set([pcbTex, glowTex, oledTex, matTex, elcoTex]);
+  [rig, laptop, polaroid].forEach(root => root.traverse(o => {
+    const t = o.material && !Array.isArray(o.material) && o.material.map;
+    if (t && !seen.has(t) && t.userData && t.userData.draw) { seen.add(t); redraw(t); }
+  }));
+  extDirty = 1;
+  lapMode = "";
+});
+photoImg.addEventListener("load", () => { lapMode = ""; });
+drawLaptop("lock", 0, 9);
+/* start: GPU yang dikenal lemah langsung ke tier ringan; semua shader dikompilasi paralel selagi loader tampil */
+if (WEAK_GPU && !LOCK_Q) { tier = 1; lowerQuality(); }
+APP.merged = mergedAway;
+compileThen(() => requestAnimationFrame(frame));
+</script>
+</body>
+</html>
